@@ -2820,8 +2820,12 @@ PrefabInstance:
       value: BossRoom
       objectReference: {fileID: 0}
     - target: {fileID: 3729610752741027167, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 4.3577657
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729610752741027167, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 10.39
+      value: 7.1539
       objectReference: {fileID: 0}
     - target: {fileID: 5636300762672920280, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
       propertyPath: m_Size.x
@@ -2841,7 +2845,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7321411087814595859, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 10.39
+      value: 7.14
       objectReference: {fileID: 0}
     - target: {fileID: 7588407933830127424, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
       propertyPath: m_LocalPosition.x

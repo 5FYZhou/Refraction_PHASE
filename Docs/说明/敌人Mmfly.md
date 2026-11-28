@@ -132,16 +132,22 @@
 
 ## 十一、Boss 房（出场与收场）
 
-- `Presentation/Combat/BossRoom` 挂在房根上：`DoorLeft` / `DoorRight` 按**开着**的高度摆（默认取初始 `localPosition`），
+- `Presentation/Combat/BossRoom` 挂在房根上：`DoorLeft` / `DoorRight` 在场景里按**关死**的长方形摆（这道矩形就是关门后的样子），
   `Trigger` 子是进门触发器，碰撞体的 `IncludeLayers` 只勾 Player，所以进来的一定是玩家。
 - 房间在 `Start` 里向 `CombatRoot.RegisterBossRoom` 登记，**领回一个进门回调**；触发器上的 `BossRoomTrigger` 只负责转发消息。
   触发器在子物体上，消息只送到碰撞体所在的 GameObject，别把 `OnTriggerEnter2D` 写在房根上等。
-- `doorDrop` 是关门的落差：关门 = 两扇门各下移这么多，升门 = 回到摆位。碰撞体跟着门走，
-  所以**不开关碰撞体**，也就不存在"门看着关了却不挡人"的中间态。
+- **门的伸缩**：上边钉死（门顶就是门楣），关门 = 从顶边往下长回场景里的高度，开门 = 缩回顶边。
+  实现是改 `localScale.y` 并同时上移半个高度把顶边按住，`BoxCollider2D` 跟着缩，所以**不开关碰撞体**，
+  也就不存在"门看着关了却不挡人"的中间态。高度取 `sprite.bounds.size.y × |localScale.y|`，门图请用 1 单位高的矩形、pivot 居中。
+- `doorSpeed` 是落 / 升速度（单位/秒），进度按整扇门高折算；**没有** `doorDrop` 了。`Awake` 里先把门收成「开着」，
+  所以检查点复活、重打都不会看到门卡在半路。
+- 两扇门跟着世界黑白换色：`BossRoom` 实现 `IReverse`，在 `Start` 里 `LevelRoot.RegisterReverse(this)`（`OnDestroy` 注销），
+  `Apply` 用 `ColorInvert.Of(原色, 是否黑世界)` 写两扇门 `SpriteRenderer.color`——底色在 `DoorSlot` 构造时记下来，
+  所以门在场景里带什么颜色都能正确取反。
 
 ```text
 玩家进 Trigger → 房间上报战斗根（同一间房只报一次，退出触发器时重新上膛）
-  → 战斗根收下房间上报的 Boss，查 BossBook：已击败就 `boss.Active(false)` 收起来，不开战也不关门
+  → 战斗根收下房间上报的 Boss，查 BossBook：已击败就 `boss.Active(false)` + 整间房 `Deactivate()`，不开战也不关门
   → 未击败 → 关门 + `boss.Active(true)`（显形但关着碰撞与执行器，桩一个）
   → 玩家走进 FightTrigger → `boss.PlayIntro()` + 按 `IntroTime` 锁玩家输入 → 演出粒子 + 计时（**一场战斗只报这一次**）
   → 演出结束 → Boss 恢复碰撞与执行器、AI 开跑
@@ -154,10 +160,15 @@
   退出进门触发器**不拆**——否则打到一半走回门口再进来，会再报一次、把 `meetBoss` 又置真，玩家当场被重置状态组并锁输入。
   重打时门已经开了、闩已拆，走到战斗区照常报一次（演出与锁人都是新一场的事）；
   万一复活点就在战斗区里、等不到 `OnTriggerEnter2D`，`BossRoomTrigger.OnTriggerStay2D` 会补报。
+- **受理才算数**：`BossRoomSignalHandler` 返回 `bool`，战斗根真正接了（关门 / 开演）房间才上闩。
+  原地复活时玩家一直站在触发器里，`Stay` 会不停上报，但那时没有战斗在跑、战斗根回 `false`，闩不会被白白用掉；
+  走出房间再进来，门照常关、`FightTrigger` 照常开演。没拖 Boss 的房间同理（只警告一次，不会每帧刷屏）。
 - 门口到战斗区这一段的 boss 是**打不到也看不见玩家**的（碰撞与 `MoveMotor` 全关），所以不必担心玩家在门口就被咬。
 
 - 玩家死在房里：存档点 / 复活触发的全体刷新同时 `AbortBossFight`——Boss 复位收起、门打开（闩一起拆）、**不清**「已打完」。
   玩家退到门外再进（触发器退出时重新上膛）就是满血重打。
+- 已击败的 Boss：战斗根在绑定房间时（`AdoptRoom`）就把这只 Boss 收起来、整间房 `SetActive(false)`——
+  门与触发器一起消失，重进这一关也看不到那扇永远打不开的门。
 - 房间没拖 `boss`（或拖的那只不实现 `IManagedBoss`）只警告不开战：门不关，玩家不会被关进空房。
 - 编辑器调试：按 `T` 把**正在打的那只** Boss 血量打空（`Presentation/Debugging/BossKillHotkey`，
   走 `CombatRoot.FightBoss` → `IManagedBoss.DebugKill`），用来直接验开门与收场；没开战或已收场时按键空转。

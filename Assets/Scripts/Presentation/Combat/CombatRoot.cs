@@ -34,6 +34,7 @@ namespace Refraction.Presentation.Combat
         private float _meetBossUntil = -1f;
         private float _bossFinishAt = -1f;
         private bool _roomsAdopted;
+        private bool _warnedNoBoss;
 
         private readonly List<BulletOwner> _owners = new();
         private readonly Dictionary<GameObject, BulletPool> _pools = new();
@@ -217,28 +218,29 @@ namespace Refraction.Presentation.Combat
             combat?.ForgetRoom(room);
         }
 
-        private static void DispatchRoomSignal(IBossRoom room, BossRoomSignal signal)
+        private static bool DispatchRoomSignal(IBossRoom room, BossRoomSignal signal)
         {
             CombatRoot combat = GameRoot.Instance != null ? GameRoot.Instance.Combat : null;
 
-            combat?.OnRoomSignal(room, signal);
+            return combat != null && combat.OnRoomSignal(room, signal);
         }
 
-        private void OnRoomSignal(IBossRoom room, BossRoomSignal signal)
+        private bool OnRoomSignal(IBossRoom room, BossRoomSignal signal)
         {
-            if (signal == BossRoomSignal.FightReached) BeginBossIntro(room);
-            else BeginBossFight(room);
+            return signal == BossRoomSignal.FightReached ? BeginBossIntro(room) : BeginBossFight(room);
         }
 
-        private void BeginBossIntro(IBossRoom room)
+        private bool BeginBossIntro(IBossRoom room)
         {
-            if (room == null || _fightBoss == null || !ReferenceEquals(_fightRoom, room)) return;
+            if (room == null || _fightBoss == null || !ReferenceEquals(_fightRoom, room)) return false;
 
             _fightBoss.PlayIntro();
 
             _root?.Audio?.EnqueueBgm(AudioId.BgmBoss1, false);
 
             LockMeetBoss(_fightBoss.IntroTime);
+
+            return true;
         }
 
         private void AdoptRooms()
@@ -264,6 +266,7 @@ namespace Refraction.Presentation.Combat
             if (boss == null || _bossBook == null || !_bossBook.IsDefeated(boss.Type)) return;
 
             boss.Active(false);
+            room.Deactivate();
         }
 
         private void ForgetRoom(IBossRoom room) => _rooms.Remove(room);
@@ -310,22 +313,30 @@ namespace Refraction.Presentation.Combat
             playerController.SetMeetBoss(true);
         }
 
-        private void BeginBossFight(IBossRoom room)
+        private bool BeginBossFight(IBossRoom room)
         {
-            if (room == null || _fightBoss != null) return;
+            if (room == null) return false;
+            if (_fightBoss != null) return true;
 
             IManagedBoss boss = room.Boss;
 
             if (boss == null)
             {
-                Debug.LogWarning("[CombatRoot] Boss 房没拖 Boss（或不实现 IManagedBoss）：这间房不会开战。");
-                return;
+                if (!_warnedNoBoss)
+                {
+                    _warnedNoBoss = true;
+                    Debug.LogWarning("[CombatRoot] Boss 房没拖 Boss（或不实现 IManagedBoss）：这间房不会开战。");
+                }
+
+                return false;
             }
 
             if (_bossBook != null && _bossBook.IsDefeated(boss.Type))
             {
                 boss.Active(false);
-                return;
+                room.Deactivate();
+
+                return true;
             }
 
             _fightBoss = boss;
@@ -337,6 +348,8 @@ namespace Refraction.Presentation.Combat
             room.CloseDoors();
 
             boss.Active(true);
+
+            return true;
         }
 
         private void FinishBossFight()

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 614049289fdd82c4c88868f00cfb20c2, type: 3}
   m_Name: AudioConfig
   m_EditorClassIdentifier: 
-  bgmVolume: 0.1
+  bgmVolume: 0.5
   sfxVolume: 0.848
   bgmFadeDuration: 0.3
   randomVariation: 1
@@ -140,6 +140,7 @@ MonoBehaviour:
     - boss_roar
     volume: 1
     randomize: 0
+    single: 0
   - id: 101
     fileNames:
     - scene 1
@@ -181,6 +182,7 @@ MonoBehaviour:
     - "\u4E3B\u754C\u9762"
     volume: 1
     randomize: 0
+    single: 0
   - id: 108
     fileNames:
     - boss fight 1_phase2

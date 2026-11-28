@@ -10,7 +10,8 @@ namespace Refraction.Presentation.Combat
         FightReached = 1,
     }
 
-    public delegate void BossRoomSignalHandler(IBossRoom room, BossRoomSignal signal);
+    /// <summary>房间上报信号：返回 true 才算受理；false 时房间保持上膛，等下一次上报</summary>
+    public delegate bool BossRoomSignalHandler(IBossRoom room, BossRoomSignal signal);
 
     /// <summary>Boss 房契约：战斗根按它关开门、推进门动画，并取它指认的 Boss</summary>
     public interface IBossRoom
@@ -25,5 +26,8 @@ namespace Refraction.Presentation.Combat
         void OpenDoors();
 
         void Clear();
+
+        /// <summary>已击败：整间房连同门与触发器一起关掉</summary>
+        void Deactivate();
     }
 }

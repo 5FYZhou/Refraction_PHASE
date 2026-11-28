@@ -24,12 +24,13 @@ namespace Refraction.Presentation.Combat
             else _owner.OnPlayerEnter();
         }
 
-        /// <summary>重打时人可能已经站在战斗区里（复活点在房内），等不到 Enter，靠停留补报</summary>
+        /// <summary>原地复活会一直站在触发器里，等不到 Enter：进出两个环都靠停留补报，没被受理就下一帧再报</summary>
         private void OnTriggerStay2D(Collider2D other)
         {
-            if (!_fight || _owner == null || other == null || other.gameObject.layer != PlayerLayer) return;
+            if (_owner == null || other == null || other.gameObject.layer != PlayerLayer) return;
 
-            _owner.OnFightEnter();
+            if (_fight) _owner.OnFightEnter();
+            else _owner.OnPlayerEnter();
         }
 
         private void OnTriggerExit2D(Collider2D other)
