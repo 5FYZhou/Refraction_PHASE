@@ -66,6 +66,9 @@ namespace Refraction.Data
         /// <summary>白攻击命中</summary>
         WhiteAttackHit = 19,
 
+        /// <summary>Boss 咆哮</summary>
+        BossRoar = 20,
+
         /// <summary>场景 BGM 1</summary>
         BgmScene1 = 101,
 
@@ -86,6 +89,9 @@ namespace Refraction.Data
 
         /// <summary>主界面 BGM</summary>
         BgmMenu = 107,
+
+        /// <summary>Boss 1 第二阶段 BGM</summary>
+        BgmBoss1Phase2 = 108,
     }
 
     /// <summary>音频配置：全局音量与抖动参数在前，枚举到文件名的配对表在后</summary>
@@ -184,6 +190,7 @@ namespace Refraction.Data
             Make(AudioId.EnemyDeath, false, "敌人死亡"),
             Make(AudioId.AfterimageDash, true, "残影冲刺"),
             Make(AudioId.WhiteAttackHit, true, "白攻击.命中"),
+            Make(AudioId.BossRoar, false, "boss_roar"),
             Make(AudioId.BgmScene1, false, "scene 1"),
             Make(AudioId.BgmScene2, false, "scene 2"),
             Make(AudioId.BgmScene3, false, "scene 3"),
@@ -191,6 +198,7 @@ namespace Refraction.Data
             Make(AudioId.BgmBoss2, false, "boss fight 2"),
             Make(AudioId.BgmBoss3, false, "boss fight 3"),
             Make(AudioId.BgmMenu, false, "主界面"),
+            Make(AudioId.BgmBoss1Phase2, false, "boss fight 1_phase2"),
         };
 
         private static Entry Make(AudioId id, bool randomize, params string[] fileNames) => new()

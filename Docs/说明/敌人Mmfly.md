@@ -169,6 +169,7 @@
 | 出场时长 | `MmflyConfig.introTime`（`IManagedBoss.IntroTime`） | 这段时间 Boss 不推进 AI、不接伤害、不动 |
 | 出场震屏 | `MmflyConfig.introShakeIntensity` / `introShakeTime` | 开演当帧发 `RequestCameraShake`（`CameraShakeMode.Omni`），时长与演出时长各自独立 |
 | 死亡时长 | `MmflyConfig.deathTime`（`IManagedBoss.DeathTime`） | 演完才消失；战斗根也等这么久再开门 |
+| 死亡震屏 | `MmflyConfig.deathShakeIntensity` / `deathShakeTime` | 与出场震屏同一套 `ShakeCamera`（Omni），在 `Die()` 起演时发；`deathTime = 0` 就没有死亡演出，也就不震 |
 | 演出粒子 | 控制器 `performanceEffectPrefab`，留空退回 `Resources/Effects/BossRoar` | 在 `Top` 与 `Bottom` 的中点播放，寿命 = 演出时长 |
 
 - **开关拆成两步**：`Active(bool on)` 只管显形 / 收起（显形时碰撞与执行器是关着的），`PlayIntro()` 才开始演出。

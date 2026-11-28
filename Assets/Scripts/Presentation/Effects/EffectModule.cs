@@ -97,7 +97,8 @@ namespace Refraction.Presentation.Effects
         private Pool<Spark> _worldReversePool;
         private MoveDustState _moveDust;
         private ChargeDashState _chargeDash;
-        private RoarState _bossRoar;
+        private TimedParticleState _bossRoar;
+        private TimedParticleState _bossDie;
         private GameObject _chargeInPrefab;
         private Pool<ChargeInState> _chargeInPool;
 
@@ -115,6 +116,7 @@ namespace Refraction.Presentation.Effects
         private bool _warnedNoChargeDash;
         private bool _warnedNoChargeIn;
         private bool _warnedNoBossRoar;
+        private bool _warnedNoBossDie;
 
         public void Init(Transform parent)
         {
@@ -141,6 +143,7 @@ namespace Refraction.Presentation.Effects
             TickChargeIns(deltaTime);
             _moveDust?.Tick();
             _bossRoar?.Tick();
+            _bossDie?.Tick();
 
             if (_states.Count == 0) return;
 
@@ -289,10 +292,22 @@ namespace Refraction.Presentation.Effects
 
             if (!EnsureBossRoar()) return;
 
-            _bossRoar.Play(position, duration);
+            _bossRoar.Play(position, duration, null);
         }
 
         public void StopBossRoar() => _bossRoar?.Stop();
+
+        /// <summary>Boss 死亡演出粒子：口径同 BossRoar，额外给颜色覆盖，发射窗口 = 死亡演出时长</summary>
+        public void PlayBossDie(Vector2 position, float duration, Color? color = null)
+        {
+            if (duration <= 0f) return;
+
+            if (!EnsureBossDie()) return;
+
+            _bossDie.Play(position, duration, color);
+        }
+
+        public void StopBossDie() => _bossDie?.Stop();
 
         /// <summary>移动扬尘：地面上跑动期间挂单实例常驻，on = false 当帧停发射并隐藏，位置每帧贴到 follow</summary>
         public void SetMoveDust(Transform follow, bool on, Color? color = null)
@@ -780,7 +795,32 @@ namespace Refraction.Presentation.Effects
             GameObject go = Object.Instantiate(prefab, _effectRoot);
             go.SetActive(false);
 
-            _bossRoar = new RoarState(go);
+            _bossRoar = new TimedParticleState(go);
+
+            return true;
+        }
+
+        private bool EnsureBossDie()
+        {
+            if (_bossDie != null) return true;
+
+            GameObject prefab = Resources.Load<GameObject>(ResPath.BossDie);
+
+            if (prefab == null)
+            {
+                if (!_warnedNoBossDie)
+                {
+                    _warnedNoBossDie = true;
+                    Debug.LogWarning($"[EffectModule] 找不到粒子预制体 Resources/{ResPath.BossDie}，Boss 死亡粒子不播放。");
+                }
+
+                return false;
+            }
+
+            GameObject go = Object.Instantiate(prefab, _effectRoot);
+            go.SetActive(false);
+
+            _bossDie = new TimedParticleState(go);
 
             return true;
         }
@@ -910,6 +950,7 @@ namespace Refraction.Presentation.Effects
             _moveDust = null;
             _chargeDash = null;
             _bossRoar = null;
+            _bossDie = null;
 
             _sparkPool?.Dispose();
             _sparkPool = null;
@@ -1445,21 +1486,25 @@ namespace Refraction.Presentation.Effects
         }
 
         /// <summary>Boss 演出粒子：单实例，duration 就是发射窗口，播完由粒子自己断气收场</summary>
-        private sealed class RoarState
+        private sealed class TimedParticleState
         {
             private readonly GameObject _go;
             private readonly ParticleSystem _ps;
+            // 预制体的默认起始色：不给颜色时按这份还原，否则复用会带着上一发（比如死亡）的颜色
+            private readonly ParticleSystem.MinMaxGradient _defaultColor;
 
             private bool _playing;
             private bool _settled;
 
-            public RoarState(GameObject go)
+            public TimedParticleState(GameObject go)
             {
                 _go = go;
                 _ps = go.GetComponent<ParticleSystem>();
+
+                if (_ps != null) _defaultColor = _ps.main.startColor;
             }
 
-            public void Play(Vector2 position, float duration)
+            public void Play(Vector2 position, float duration, Color? color)
             {
                 _playing = true;
                 _settled = false;
@@ -1474,6 +1519,7 @@ namespace Refraction.Presentation.Effects
 
                 ParticleSystem.MainModule main = _ps.main;
                 main.duration = duration;
+                main.startColor = color.HasValue ? new ParticleSystem.MinMaxGradient(color.Value) : _defaultColor;
 
                 _ps.Clear(true);
                 _ps.Play(true);

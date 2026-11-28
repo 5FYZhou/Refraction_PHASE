@@ -42,6 +42,10 @@ namespace Refraction.Presentation.Actor
         [SerializeField]
         private Color chargeInColor = Color.red;
 
+        [Tooltip("死亡演出粒子（BossDie）的颜色：直接覆盖粒子自带颜色，随黑白形态取反。")]
+        [SerializeField]
+        private Color bossDieColor = Color.white;
+
         [Header("范围")]
         [Tooltip("理想距离上限（单位，两个中心之间）：超过就逼近，进到以内就停；观察结束也用它判要不要逼近。\nScene 视图里以此半径为圆画出来。")]
         [Min(0f)]
@@ -218,21 +222,28 @@ namespace Refraction.Presentation.Actor
         /// <summary>出场演出：震屏 + 粒子；二阶段再演一次也走这里，只是不锁玩家</summary>
         private void BeginIntro()
         {
+            Root?.Audio?.EnqueueSfx(AudioId.BossRoar);
+
             if (config.introTime <= 0f)
             {
                 SetBodyEnabled(true);
                 return;
             }
 
-            if (config.introShakeTime > 0f && config.introShakeIntensity > 0f)
-            {
-                EventBus<RequestCameraShake>.Publish(new(
-                    Vector2.up * config.introShakeIntensity,
-                    config.introShakeTime,
-                    CameraShakeMode.Omni));
-            }
+            ShakeCamera(config.introShakeIntensity, config.introShakeTime);
 
             BeginPerform(config.introTime);
+        }
+
+        /// <summary>全向震屏：Omni 只吃 impulse 的模长，方向给谁都一样</summary>
+        private void ShakeCamera(float intensity, float duration)
+        {
+            if (intensity <= 0f || duration <= 0f) return;
+
+            EventBus<RequestCameraShake>.Publish(new(
+                Vector2.up * intensity,
+                duration,
+                CameraShakeMode.Omni));
         }
 
         /// <summary>物理帧推进：等演出与演出期间只走计时，死亡判定与回收也在这里</summary>
@@ -352,6 +363,8 @@ namespace Refraction.Presentation.Actor
             {
                 _phase2Played = true;
 
+                Root?.Audio?.EnqueueBgm(AudioId.BgmBoss1Phase2, false);
+
                 BeginIntro();
             }
 
@@ -366,6 +379,9 @@ namespace Refraction.Presentation.Actor
                 chargeInColor);
         }
 
+        private static Color Tint(Color color, bool invert) =>
+            invert ? new Color(1f - color.r, 1f - color.g, 1f - color.b, color.a) : color;
+
         /// <summary>死亡即回收：死亡音在自己这里放，EnemyMgr 已经收不到这只 Boss 了</summary>
         private void Die()
         {
@@ -379,6 +395,9 @@ namespace Refraction.Presentation.Actor
 
             if (config.deathTime > 0f)
             {
+                ShakeCamera(config.deathShakeIntensity, config.deathShakeTime);
+                Root?.Effects?.PlayBossDie(RoarCenter(), config.deathTime, Tint(bossDieColor, _tintBlack));
+
                 BeginPerform(config.deathTime);
                 return;
             }
@@ -438,6 +457,7 @@ namespace Refraction.Presentation.Actor
             _awaitingIntro = false;
 
             Root?.Effects?.StopBossRoar();
+            Root?.Effects?.StopBossDie();
             SetBodyEnabled(true);
 
             _hurtFlash?.StopCharging();
@@ -453,6 +473,7 @@ namespace Refraction.Presentation.Actor
             _phase2Played = false;
 
             Root?.Effects?.StopBossRoar();
+            Root?.Effects?.StopBossDie();
             SetBodyEnabled(true);
 
             _logic?.Dispose();

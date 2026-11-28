@@ -58,3 +58,7 @@ MonoBehaviour:
   contactDamage: 1
   contactInterval: 1
   contactKnockback: 12
+  introTime: 1.2
+  introShakeIntensity: 0.8
+  introShakeTime: 1.2
+  deathTime: 1.5

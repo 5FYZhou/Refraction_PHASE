@@ -26,6 +26,7 @@ namespace Refraction.Foundation
         public const string PlayerDie = "Effects/PlayerDie";
         public const string WorldReverse = "Effects/WorldReverse";
         public const string BossRoar = "Effects/BossRoar";
+        public const string BossDie = "Effects/BossDie";
 
         public const string UICamera = "ui/UICamera";
         public const string UICanvas = "ui/Canvas";

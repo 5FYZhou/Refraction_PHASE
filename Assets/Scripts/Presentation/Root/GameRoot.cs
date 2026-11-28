@@ -282,6 +282,8 @@ namespace Refraction.Presentation
             PlaySceneBgm(SceneManager.GetActiveScene());
         }
 
+        public void PlaySceneBgm() => PlaySceneBgm(SceneManager.GetActiveScene());
+
         /// <summary>按场景名挑 BGM：开始场景放主界面曲，其余（关卡与测试场景）沿用场景曲</summary>
         private void PlaySceneBgm(Scene scene)
         {

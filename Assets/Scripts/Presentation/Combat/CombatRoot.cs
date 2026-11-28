@@ -236,6 +236,8 @@ namespace Refraction.Presentation.Combat
 
             _fightBoss.PlayIntro();
 
+            _root?.Audio?.EnqueueBgm(AudioId.BgmBoss1, false);
+
             LockMeetBoss(_fightBoss.IntroTime);
         }
 
@@ -330,6 +332,8 @@ namespace Refraction.Presentation.Combat
             _fightRoom = room;
             _bossFinishAt = -1f;
 
+            _root?.Audio?.StopBgm();
+
             room.CloseDoors();
 
             boss.Active(true);
@@ -351,6 +355,8 @@ namespace Refraction.Presentation.Combat
             room?.Clear();
 
             _bossBook?.MarkDefeated(boss.Type);
+
+            _root?.PlaySceneBgm();
         }
 
         private void AbortBossFight()
@@ -369,6 +375,8 @@ namespace Refraction.Presentation.Combat
 
             boss.Active(false);
             room?.OpenDoors();
+
+            _root?.PlaySceneBgm();
         }
 
         private void OnCheckpointActivated(CheckpointActivated evt) => _refreshPending = true;

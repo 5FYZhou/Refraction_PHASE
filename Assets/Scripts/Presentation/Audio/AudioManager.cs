@@ -27,6 +27,7 @@ namespace Refraction.Presentation.Audio
         {
             Sfx,
             Bgm,
+            BgmStop,
         }
 
         private readonly struct Request
@@ -174,6 +175,9 @@ namespace Refraction.Presentation.Audio
         /// <summary>请求播放 BGM，只入队。resumeFromLastTime 续播上次进度；isLoop=false 播完即停；fade=false 瞬时切换。</summary>
         public void EnqueueBgm(AudioId id, bool resumeFromLastTime = true, bool isLoop = true, bool fade = true)
             => _requests.Enqueue(new Request(RequestType.Bgm, id, resumeFromLastTime, isLoop, fade));
+
+        /// <summary>请求停掉 BGM，只入队；fade 走的是配置里的淡变时长</summary>
+        public void StopBgm(bool fade = true) => _requests.Enqueue(new Request(RequestType.BgmStop, AudioId.None, fade: fade));
 
         /// <summary>开关一条循环音效（走路等持续音），同一时刻只保留一条</summary>
         /// <remarks>不走队列：排队会漏掉首帧。源常驻，持有者不再需要时必须关掉，否则切场景后还会响。</remarks>
@@ -343,7 +347,8 @@ namespace Refraction.Presentation.Audio
                 Request request = _requests.Dequeue();
 
                 if (request.Type == RequestType.Sfx) PlaySfx(request.Id);
-                else PlayBgm(request.Id, request.Resume, request.Loop, request.Fade);
+                else if (request.Type == RequestType.Bgm) PlayBgm(request.Id, request.Resume, request.Loop, request.Fade);
+                else StopBgmNow(request.Fade);
             }
         }
 
@@ -413,6 +418,31 @@ namespace Refraction.Presentation.Audio
             entry.Id = id;
             entry.Mix = mix;
             entry.Remaining = clip.length;
+        }
+
+        /// <summary>停 BGM：淡出走的是 FadingOut 且没有待切曲目那条路，淡完自然收场</summary>
+        private void StopBgmNow(bool fade)
+        {
+            if (_bgmSource == null) return;
+
+            _pendingClip = null;
+            _pendingResume = false;
+            _pendingLoop = true;
+            _pendingMix = 1f;
+
+            if (!fade || _bgmFadeTime <= 0f || !_bgmSource.isPlaying)
+            {
+                _fadeState = FadeState.None;
+                _fadeElapsed = 0f;
+
+                RememberBgmTime();
+                _bgmSource.Stop();
+                _bgmShouldPlay = false;
+
+                return;
+            }
+
+            StartFadeOut();
         }
 
         private void PlayBgm(AudioId id, bool resumeLastTime, bool isLoop, bool fade)

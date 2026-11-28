@@ -163,5 +163,13 @@ namespace Refraction.Data
         [Tooltip("死亡演出时长（秒）：这段时间 Boss 不接伤害、不移动，演完才消失；0 = 立即消失。")]
         [Min(0f)]
         public float deathTime = 1.5f;
+
+        [Tooltip("死亡演出的震屏强度（倍率，1 = Cinemachine 标准冲量）：全向晃，0 表示不震。")]
+        [Min(0f)]
+        public float deathShakeIntensity = 0.9f;
+
+        [Tooltip("死亡演出的震屏时长（秒）：与死亡演出时长独立，0 表示不震。")]
+        [Min(0f)]
+        public float deathShakeTime = 0.6f;
     }
 }
