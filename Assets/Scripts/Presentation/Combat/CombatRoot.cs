@@ -144,6 +144,7 @@ namespace Refraction.Presentation.Combat
             if (_refreshPending)
             {
                 _refreshPending = false;
+                _root?.ClearEnemyDeaths();
                 _enemies?.ResetAll();
                 AbortBossFight();
             }

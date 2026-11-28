@@ -310,6 +310,12 @@ namespace Refraction.Presentation
             if (Combat == combat) Combat = null;
         }
 
+        public bool IsEnemyDead(string key) => _scenectx.Enemies.IsDead(key);
+
+        public void MarkEnemyDead(string key) => _scenectx.Enemies.MarkDead(key);
+
+        public void ClearEnemyDeaths() => _scenectx.Enemies.Clear();
+
         private void TickServices(float deltaTime, float unscaledDeltaTime)
         {
             for (int i = 0; i < _services.Count; i++)
@@ -444,6 +450,7 @@ namespace Refraction.Presentation
             }
 
             _scenectx.BeginRespawn(point);
+            _scenectx.Enemies.Clear();
 
             EventBus<RequestLoadScene>.Publish(new RequestLoadScene(sceneName));
 

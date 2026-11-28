@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Refraction.Data;
 using Refraction.Presentation.Actor;
 
 namespace Refraction.Presentation.Combat
@@ -59,6 +58,13 @@ namespace Refraction.Presentation.Combat
             if (enemy == null) return;
             if (_alive.Contains(enemy) || _dead.Contains(enemy)) return;
 
+            // 装配出来就是死的（跨场景保留的第二种模式）：直接进回收表，等刷新复活
+            if (enemy.IsDead)
+            {
+                _dead.Add(enemy);
+                return;
+            }
+
             _alive.Add(enemy);
         }
 
@@ -84,7 +90,6 @@ namespace Refraction.Presentation.Combat
                 if (enemy.IsDead)
                 {
                     _dead.Add(enemy);
-                    GameRoot.Instance?.Audio?.EnqueueSfx(AudioId.EnemyDeath);
                     enemy.Recycle();
                     continue;
                 }

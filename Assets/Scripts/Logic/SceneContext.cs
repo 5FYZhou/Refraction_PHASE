@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Refraction.Logic
 {
-    /// <summary>跨场景数据：世界黑白、玩家血量与极性值、下一扇门与进门口、存档点、待复活点、已击败的 Boss，由常驻的 GameRoot 持有，切场景不丢</summary>
+    /// <summary>跨场景数据：世界黑白、玩家血量与极性值、下一扇门与进门口、存档点、待复活点、已击败的 Boss 与敌人，由常驻的 GameRoot 持有，切场景不丢</summary>
     /// <remarks>门落点、进门口、待复活点都是取一次就清空——残留值会把之后的重载丢到错的位置</remarks>
     public sealed class SceneContext
     {
@@ -12,6 +12,9 @@ namespace Refraction.Logic
 
         /// <summary>Boss 账本：跨关保留，退出播放才清</summary>
         public BossBook Bosses { get; } = new();
+
+        /// <summary>敌人死亡账本：只有 OnRespawn 模式的敌人进来，存档 / 死亡复活时由战斗域清空</summary>
+        public EnemyBook Enemies { get; } = new();
 
         private int _nextDoorId;
         private MovementStateTag _enterTag;
@@ -154,6 +157,7 @@ namespace Refraction.Logic
         {
             World = WorldPolarity.White;
             Bosses.Clear();
+            Enemies.Clear();
             _nextDoorId = 0;
             _enterTag = MovementStateTag.None;
             _enterFace = 0;

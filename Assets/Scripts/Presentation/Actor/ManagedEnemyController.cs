@@ -1,3 +1,4 @@
+using Refraction.Data;
 using Refraction.Logic.Actor;
 using Refraction.Presentation.Combat;
 using UnityEngine;
@@ -7,9 +8,16 @@ namespace Refraction.Presentation.Actor
     /// <summary>敌人管理壳：出生快照、登记、驱动守卫、回收与刷新外壳；玩法一律留给派生</summary>
     public abstract class ManagedEnemyController : MonoBehaviour, IManagedEnemy
     {
+        private const string CloneSuffix = "(Clone)";
+
+        [Tooltip("刷新模式：进场景 = 每次进关都满血复活，切场景不记仇；\n复活 = 打倒后跨场景保留，只在玩家存档 / 死亡复活时重置。")]
+        [SerializeField]
+        private EnemyRefreshMode refreshMode;
+
         private bool _attached;
         private bool _dead;
         private EnemySpawnState _spawn;
+        private string _key;
 
         public EnemySpawnState SpawnState => _spawn;
 
@@ -34,6 +42,18 @@ namespace Refraction.Presentation.Actor
             _attached = true;
             _spawn = CaptureSpawn();
 
+            if (refreshMode == EnemyRefreshMode.OnRespawn)
+            {
+                _key = BuildKey();
+
+                if (Root != null && Root.IsEnemyDead(_key))
+                {
+                    // 本关此前已经打倒过它：装配完直接按死亡处理，连一帧都不参与驱动
+                    _dead = true;
+                    Recycle();
+                }
+            }
+
             EnemyMgr.Join(this);
         }
 
@@ -50,7 +70,14 @@ namespace Refraction.Presentation.Actor
 
             OnTick(deltaTime);
 
-            if (!BodyAlive) _dead = true;
+            if (!BodyAlive)
+            {
+                _dead = true;
+
+                Root?.Audio?.EnqueueSfx(AudioId.EnemyDeath);
+
+                MarkDead();
+            }
         }
 
         public void Recycle()
@@ -93,6 +120,32 @@ namespace Refraction.Presentation.Actor
         /// <summary>销毁前的手尾：逻辑与子弹容器</summary>
         protected virtual void OnDispose()
         {
+        }
+
+        /// <summary>只有 OnRespawn 模式的敌人有键：键为 null 时死亡不外传</summary>
+        private void MarkDead()
+        {
+            if (_key == null || Root == null) return;
+
+            Root.MarkEnemyDead(_key);
+        }
+
+        /// <summary>场景名 + 层级路径：关卡内唯一，与注册顺序、摆放顺序都无关</summary>
+        private string BuildKey()
+        {
+            // 运行时生成的（Boss 小兵、分裂体）路径都带 (Clone)，它们不跨场景，不进账本
+            if (name.Contains(CloneSuffix)) return null;
+
+            Transform node = transform;
+            string path = node.name;
+
+            while (node.parent != null)
+            {
+                node = node.parent;
+                path = node.name + "/" + path;
+            }
+
+            return gameObject.scene.name + "|" + path;
         }
     }
 }

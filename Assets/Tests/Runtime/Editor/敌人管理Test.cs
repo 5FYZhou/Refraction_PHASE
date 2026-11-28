@@ -63,6 +63,24 @@ namespace Refraction.Tests
         }
 
         [Test]
+        public void 注册_装配即死的直接进回收表()
+        {
+            假敌人 enemy = new() { IsDead = true };
+
+            _mgr.Register(enemy);
+            _mgr.FixedTick(0.02f);
+
+            Assert.AreEqual(0, enemy.TickCount, "跨场景保留的死亡敌人装出来就是死的，一帧都不驱动");
+            Assert.AreEqual(0, _mgr.ActiveCount, "不进活动表");
+            Assert.AreEqual(1, _mgr.DeadCount, "直接进回收表等刷新");
+
+            _mgr.ResetAll();
+
+            Assert.AreEqual(1, _mgr.ActiveCount, "刷新把它捞回活动表");
+            Assert.IsFalse(enemy.IsDead, "刷新后复活");
+        }
+
+        [Test]
         public void 驱动_死亡当场迁进回收表并停用()
         {
             假敌人 enemy = new();
