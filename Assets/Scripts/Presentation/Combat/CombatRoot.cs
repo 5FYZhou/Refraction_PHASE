@@ -25,6 +25,19 @@ namespace Refraction.Presentation.Combat
         [SerializeField]
         private GameObject playerHeadPrefab;
 
+        [Tooltip("本关的 Boss（实现 IManagedBoos）：由战斗根直接驱动，不经过 EnemyMgr 登记。")]
+        [SerializeField]
+        private MonoBehaviour[] bosses;
+
+        private static readonly List<IBossRoom> PendingRooms = new();
+
+        private readonly List<IBossRoom> _rooms = new();
+        private readonly List<IManagedBoos> _bosses = new();
+
+        private IManagedBoos _fightBoss;
+        private IBossRoom _fightRoom;
+        private bool _bossesAdopted;
+
         private readonly List<BulletOwner> _owners = new();
         private readonly Dictionary<GameObject, BulletPool> _pools = new();
 
@@ -62,6 +75,12 @@ namespace Refraction.Presentation.Combat
             _enemies?.Dispose();
             _enemies = null;
 
+            _bosses.Clear();
+            _rooms.Clear();
+
+            _fightBoss = null;
+            _fightRoom = null;
+
             if (_root != null)
             {
                 _root.UnbindCombatRoot(this);
@@ -81,6 +100,14 @@ namespace Refraction.Presentation.Combat
 
             _enemies ??= new EnemyMgr();
             _root.BindCombatRoot(this);
+
+            if (!_bossesAdopted)
+            {
+                _bossesAdopted = true;
+
+                AdoptBosses();
+                AdoptRooms();
+            }
 
             if (!_subscribed)
             {
@@ -117,6 +144,7 @@ namespace Refraction.Presentation.Combat
             {
                 _refreshPending = false;
                 _enemies?.ResetAll();
+                AbortBossFight();
             }
 
             if (_afterimages != null)
@@ -130,12 +158,22 @@ namespace Refraction.Presentation.Combat
 
             _enemies?.FixedTick(deltaTime);
 
+            TickBosses(deltaTime);
+
             SpawnBullets();
 
             TickPlayerDeath();
         }
 
-        public void RenderTick(float deltaTime) => _enemies?.RenderTick(deltaTime);
+        public void RenderTick(float deltaTime)
+        {
+            _enemies?.RenderTick(deltaTime);
+
+            for (int i = 0; i < _bosses.Count; i++)
+            {
+                if (_bosses[i] is IRenderTicked ticked) ticked.RenderTick(deltaTime);
+            }
+        }
 
         public BulletLauncher CreateLauncher(GameObject prefab, Transform owner, BulletFaction faction,
             IHitLanded hitSink = null)
@@ -155,6 +193,146 @@ namespace Refraction.Presentation.Combat
             CombatRoot combat = GameRoot.Instance != null ? GameRoot.Instance.Combat : null;
 
             return combat != null ? combat.CreateLauncher(prefab, owner, faction, hitSink) : null;
+        }
+
+        public static BossRoomEnterHandler RegisterBossRoom(IBossRoom room)
+        {
+            if (room == null) return null;
+
+            CombatRoot combat = GameRoot.Instance != null ? GameRoot.Instance.Combat : null;
+
+            if (combat != null) combat.AdoptRoom(room);
+            else if (!PendingRooms.Contains(room)) PendingRooms.Add(room);
+
+            return DispatchRoomEnter;
+        }
+
+        public static void UnregisterBossRoom(IBossRoom room)
+        {
+            if (room == null) return;
+
+            PendingRooms.Remove(room);
+
+            CombatRoot combat = GameRoot.Instance != null ? GameRoot.Instance.Combat : null;
+
+            combat?.ForgetRoom(room);
+        }
+
+        private static void DispatchRoomEnter(IBossRoom room)
+        {
+            CombatRoot combat = GameRoot.Instance != null ? GameRoot.Instance.Combat : null;
+
+            combat?.BeginBossFight(room);
+        }
+
+        private void AdoptBosses()
+        {
+            if (bosses == null) return;
+
+            for (int i = 0; i < bosses.Length; i++)
+            {
+                MonoBehaviour entry = bosses[i];
+
+                if (entry == null) continue;
+
+                if (entry is IManagedBoos boss)
+                {
+                    _bosses.Add(boss);
+                    continue;
+                }
+
+                Debug.LogWarning($"[CombatRoot] {entry.name} 没实现 IManagedBoos：它不会被当成 Boss。");
+            }
+        }
+
+        private void AdoptRooms()
+        {
+            for (int i = 0; i < PendingRooms.Count; i++)
+            {
+                IBossRoom room = PendingRooms[i];
+
+                if (room != null) AdoptRoom(room);
+            }
+
+            PendingRooms.Clear();
+        }
+
+        private void AdoptRoom(IBossRoom room)
+        {
+            if (room == null || _rooms.Contains(room)) return;
+
+            _rooms.Add(room);
+        }
+
+        private void ForgetRoom(IBossRoom room) => _rooms.Remove(room);
+
+        private void TickBosses(float deltaTime)
+        {
+            for (int i = 0; i < _rooms.Count; i++) _rooms[i].FixedTick(deltaTime);
+
+            for (int i = 0; i < _bosses.Count; i++) _bosses[i].ManagedTick(deltaTime);
+
+            if (_fightBoss == null || !_fightBoss.IsDead) return;
+
+            FinishBossFight();
+        }
+
+        private void BeginBossFight(IBossRoom room)
+        {
+            if (room == null || _fightBoss != null) return;
+
+            IManagedBoos boss = OwnedBoss(room.Boss);
+
+            if (boss == null)
+            {
+                Debug.LogWarning("[CombatRoot] Boss 房指认的 Boss 不在本关的 Boss 列表里：这间房不会开战。");
+                return;
+            }
+
+            _fightBoss = boss;
+            _fightRoom = room;
+
+            room.CloseDoors();
+
+            boss.Active(true);
+        }
+
+        private void FinishBossFight()
+        {
+            IManagedBoos boss = _fightBoss;
+            IBossRoom room = _fightRoom;
+
+            _fightBoss = null;
+            _fightRoom = null;
+
+            boss.Active(false);
+            room?.Clear();
+        }
+
+        private void AbortBossFight()
+        {
+            if (_fightBoss == null) return;
+
+            IManagedBoos boss = _fightBoss;
+            IBossRoom room = _fightRoom;
+
+            _fightBoss = null;
+            _fightRoom = null;
+
+            boss.Active(false);
+            room?.OpenDoors();
+        }
+
+        private IManagedBoos OwnedBoss(IManagedBoos boss)
+        {
+            if (boss == null) return null;
+
+            for (int i = 0; i < _bosses.Count; i++)
+            {
+                if (ReferenceEquals(_bosses[i], boss)) return boss;
+            }
+
+            return null;
         }
 
         private void OnCheckpointActivated(CheckpointActivated evt) => _refreshPending = true;

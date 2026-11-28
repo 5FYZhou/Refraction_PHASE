@@ -10,7 +10,8 @@ using UnityEngine;
 namespace Refraction.Presentation.Actor
 {
     /// <summary>Boss mmfly 的组合根：装配、喂玩家位置、按技能阶段转 View、弹反转发、召唤小怪</summary>
-    public sealed class MmflyController : ManagedEnemyController, IRenderTicked
+    /// <remarks>不进 EnemyMgr：开关、复位与死亡回收都归战斗根经 IManagedBoos 直接管，被房间打开时才第一次装配</remarks>
+    public sealed class MmflyController : MonoBehaviour, IManagedBoos, IRenderTicked
     {
         [Tooltip("Boss 参数资产，运行时只读不改。")]
         [SerializeField]
@@ -104,6 +105,12 @@ namespace Refraction.Presentation.Actor
 
         private readonly EnemySight _sight = new(false);
 
+        private EnemySpawnState _spawn;
+        private bool _built;
+        private bool _dead;
+
+        private GameRoot Root { get; set; }
+
         private MmflyLogic _logic;
         private MmflyMinionField _minions;
         private BulletLauncher _bullets;
@@ -132,19 +139,59 @@ namespace Refraction.Presentation.Actor
             CacheReboundZone();
         }
 
-        protected override EnemySpawnState CaptureSpawn() => new(
-            EnemyKind.Mmfly,
-            transform.position,
-            moveMotor.FaceSign,
-            blackForm,
-            config.maxHealth);
+        public bool IsDead => _dead;
 
-        protected override bool BodyAlive => _logic != null && _logic.IsAlive;
+        private void Start()
+        {
+            Root = GameRoot.Instance;
+
+            Assemble();
+        }
+
+        private void OnDestroy()
+        {
+            _logic?.Dispose();
+            _minions?.Clear();
+            _reboundFlash?.Dispose();
+        }
+
+        /// <summary>战斗根的唯一开关：开 = 复位到出生状态再显形，关 = 收起；重打也走这里</summary>
+        public void Active(bool on)
+        {
+            if (!on)
+            {
+                Hide();
+                return;
+            }
+
+            if (!_built)
+            {
+                gameObject.SetActive(true);
+                return;
+            }
+
+            _dead = false;
+
+            gameObject.SetActive(true);
+            ResetBody();
+        }
+
+        /// <summary>物理帧推进：死亡判定与回收也在这里，EnemyMgr 已经不再替这只 Boss 做</summary>
+        public void ManagedTick(float deltaTime)
+        {
+            if (!_built || _dead || !gameObject.activeSelf) return;
+
+            TickBody(deltaTime);
+
+            if (_logic != null && _logic.IsAlive) return;
+
+            Die();
+        }
 
         /// <summary>渲染帧转 z 轴并做召唤预警：放物理帧里会被 50Hz 卡成跳格</summary>
         public void RenderTick(float deltaTime)
         {
-            if (!Attached || IsDead) return;
+            if (!_built || _dead) return;
 
             TickSummonWarning(deltaTime);
 
@@ -165,7 +212,7 @@ namespace Refraction.Presentation.Actor
         /// <summary>弹反入口：只认玩家阵营的飞行子弹；形态、冷却与当前行为都归逻辑层判，触发后不打断它</summary>
         public void OnReboundEnter(Collider2D other)
         {
-            if (!Attached || IsDead || other == null) return;
+            if (!_built || _dead || other == null) return;
 
             Bullet bullet = other.GetComponentInParent<Bullet>();
             if (bullet == null || bullet.Faction != BulletFaction.Player) return;
@@ -184,7 +231,7 @@ namespace Refraction.Presentation.Actor
             _reboundFlash?.Play();
         }
 
-        protected override void Assemble()
+        private void Assemble()
         {
             Require.Assigned(moveMotor, nameof(MmflyController), nameof(moveMotor));
             Require.Assigned(config, nameof(MmflyController), nameof(config));
@@ -210,9 +257,18 @@ namespace Refraction.Presentation.Actor
             _tint.Apply(_tintBlack);
 
             CacheView();
+
+            _spawn = new EnemySpawnState(
+                EnemyKind.Mmfly,
+                transform.position,
+                moveMotor.FaceSign,
+                blackForm,
+                config.maxHealth);
+
+            _built = true;
         }
 
-        protected override void OnTick(float deltaTime)
+        private void TickBody(float deltaTime)
         {
             EnsureLauncher();
 
@@ -232,19 +288,32 @@ namespace Refraction.Presentation.Actor
                 chargeInColor);
         }
 
-        protected override void OnRecycle()
+        /// <summary>死亡即回收：死亡音在自己这里放，EnemyMgr 已经收不到这只 Boss 了</summary>
+        private void Die()
+        {
+            _dead = true;
+
+            Root?.Audio?.EnqueueSfx(AudioId.EnemyDeath);
+
+            Hide();
+        }
+
+        /// <summary>收起并清场：小怪是独立登记进 EnemyMgr 的，不跟着清就会被全体刷新原地复活在房里</summary>
+        private void Hide()
         {
             _hurtFlash?.StopCharging();
             _minions?.Clear();
+
+            gameObject.SetActive(false);
         }
 
-        protected override void ResetBody()
+        private void ResetBody()
         {
             _logic?.Dispose();
             _minions?.Clear();
 
-            _logic = new MmflyLogic(moveMotor, config, _hurtFlash, SpawnState.InitialBlack, true, RangeOf(), bulletMuzzle);
-            _logic.SetHealth(SpawnState.InitialHealth);
+            _logic = new MmflyLogic(moveMotor, config, _hurtFlash, _spawn.InitialBlack, true, RangeOf(), bulletMuzzle);
+            _logic.SetHealth(_spawn.InitialHealth);
 
             _minions = new MmflyMinionField(
                 transform,
@@ -266,8 +335,8 @@ namespace Refraction.Presentation.Actor
 
             _sight.Reset();
 
-            moveMotor.FaceTowards(new Vector2(SpawnState.FaceSign, 0f));
-            moveMotor.SpawnAt(SpawnState.Position, Vector2.zero);
+            moveMotor.FaceTowards(new Vector2(_spawn.FaceSign, 0f));
+            moveMotor.SpawnAt(_spawn.Position, Vector2.zero);
 
             _tintBlack = _logic.Black;
             _tint.Apply(_tintBlack);
@@ -277,13 +346,6 @@ namespace Refraction.Presentation.Actor
             _warning = false;
             _flashOn = false;
             _flashTimer = 0f;
-        }
-
-        protected override void OnDispose()
-        {
-            _logic?.Dispose();
-            _minions?.Clear();
-            _reboundFlash?.Dispose();
         }
 
         /// <summary>Scene 里画的那几个圈与逻辑判定共用同一份值，改一处两边一起变</summary>

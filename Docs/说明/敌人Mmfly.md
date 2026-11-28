@@ -13,9 +13,13 @@
 
 | 机制 | 条件 |
 | --- | --- |
+| 出场 | 玩家踏进 Boss 房触发器 → 战斗根 `boss.Active(true)` → 这一帧才 `Start` 装配 |
 | 开战 | 玩家进入 `DetectCollider` 触发器（第一次 `Visible`）→ `Engaged` 置真，**之后不再清除** |
-| 结束 | 没有脱战出口；只有血量归零被 `EnemyMgr` 回收 |
+| 结束 | 没有脱战出口；血量归零后控制器自己收场（死亡音 + 隐藏），战斗根看到 `IsDead` 去开门 |
 
+- **不进 `EnemyMgr`**：控制器只实现 `IManagedBoos`（`Active` / `ManagedTick` / `IsDead`），
+  由 `CombatRoot` 的 Boss 列表直接驱动。所以它不在全体刷新与调试面板的敌人列表里，
+  重打靠 `Active(false)` → `Active(true)` 走 `ResetBody` 复位，别另外找刷新入口。
 - 没有巡逻范围、没有返回态：战斗区域就是视线触发器，触发器画多大就是能发现玩家的范围。
 - 出视线之后 `EnemySight` 仍保留玩家引用，`TargetPos` 继续更新，所以 Boss 不会因为玩家绕后而呆住。
 - Boss 的 `Alert` 直接等于 `Engaged`，丢目标计时对它没有意义。
@@ -121,3 +125,23 @@
 - 眩晕：需求里提到"眩晕结束进决策"，当前没有眩晕来源，状态组里也没有对应出口。
 - 二阶段没有额外的演出或技能，只有决策间隔与逼近速度两个倍率。
 - 召唤不区分小怪归属：上限只算这只 Boss 自己召出来的，场上其它小怪不算。
+- 出场与死亡都没有专门的演出层：只有"门砸下来 → Boss 显形"与"隐藏 + 死亡音"，镜头、锁输入、BossRoar 之类还没接。
+
+## 十一、Boss 房（出场与收场）
+
+- `Presentation/Combat/BossRoom` 挂在房根上：`DoorLeft` / `DoorRight` 按**开着**的高度摆（默认取初始 `localPosition`），
+  `Trigger` 子是进门触发器，碰撞体的 `IncludeLayers` 只勾 Player，所以进来的一定是玩家。
+- 房间在 `Start` 里向 `CombatRoot.RegisterBossRoom` 登记，**领回一个进门回调**；触发器上的 `BossRoomTrigger` 只负责转发消息。
+  触发器在子物体上，消息只送到碰撞体所在的 GameObject，别把 `OnTriggerEnter2D` 写在房根上等。
+- `doorDrop` 是关门的落差：关门 = 两扇门各下移这么多，升门 = 回到摆位。碰撞体跟着门走，
+  所以**不开关碰撞体**，也就不存在"门看着关了却不挡人"的中间态。
+
+```text
+玩家进 Trigger → 房间上报战斗根（同一间房只报一次，退出触发器时重新上膛）
+  → 战斗根在本关 Boss 列表里对号 → 关门 + boss.Active(true)
+  → boss.IsDead → 战斗根 boss.Active(false) + 房间 Clear()（开门并永久熄火）
+```
+
+- 玩家死在房里：存档点 / 复活触发的全体刷新同时 `AbortBossFight`——Boss 复位收起、门打开、**不清**「已打完」。
+  玩家退到门外再进（触发器退出时重新上膛）就是满血重打。
+- 房间没拖 `boss`、或拖的那只不在本关 Boss 列表里，都只警告不开战：门不关，玩家不会被关进空房。
