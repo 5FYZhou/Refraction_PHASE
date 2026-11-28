@@ -2258,8 +2258,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ac5e032b3ad55340b18aadbf55f57f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  wallInnerRadius: 0.45
-  wallOuterRadius: 0.75
+  wallInnerRadius: 0.49
+  wallOuterRadius: 1.21
   wallMask:
     serializedVersion: 2
     m_Bits: 0

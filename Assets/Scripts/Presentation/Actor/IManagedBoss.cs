@@ -9,20 +9,18 @@ namespace Refraction.Presentation.Actor
 
         bool IsDead { get; }
 
-        /// <summary>出场演出时长（秒）：玩家锁输入与演出粒子都按它计时</summary>
         float IntroTime { get; }
 
-        /// <summary>死亡演出时长（秒）</summary>
         float DeathTime { get; }
 
-        /// <summary>开 = 复位后显形，关 = 收起</summary>
-        void Active(bool on, bool playPerformance);
+        void Active(bool on);
 
-        /// <summary>每物理帧推进；演出、已死或隐藏时自己短路</summary>
+        /// <summary>演完才放开 AI：Active 之后、这一步之前碰撞与执行器一直关着</summary>
+        void PlayIntro();
+
         void ManagedTick(float deltaTime);
 
 #if UNITY_EDITOR
-        /// <summary>编辑器专用：把血打空（T 键）</summary>
         void DebugKill();
 #endif
     }

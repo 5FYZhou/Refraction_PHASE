@@ -193,7 +193,7 @@ namespace Refraction.Presentation.Combat
             return combat != null ? combat.CreateLauncher(prefab, owner, faction, hitSink) : null;
         }
 
-        public static BossRoomEnterHandler RegisterBossRoom(IBossRoom room)
+        public static BossRoomSignalHandler RegisterBossRoom(IBossRoom room)
         {
             if (room == null) return null;
 
@@ -202,7 +202,7 @@ namespace Refraction.Presentation.Combat
             if (combat != null) combat.AdoptRoom(room);
             else if (!PendingRooms.Contains(room)) PendingRooms.Add(room);
 
-            return DispatchRoomEnter;
+            return DispatchRoomSignal;
         }
 
         public static void UnregisterBossRoom(IBossRoom room)
@@ -216,11 +216,26 @@ namespace Refraction.Presentation.Combat
             combat?.ForgetRoom(room);
         }
 
-        private static void DispatchRoomEnter(IBossRoom room)
+        private static void DispatchRoomSignal(IBossRoom room, BossRoomSignal signal)
         {
             CombatRoot combat = GameRoot.Instance != null ? GameRoot.Instance.Combat : null;
 
-            combat?.BeginBossFight(room);
+            combat?.OnRoomSignal(room, signal);
+        }
+
+        private void OnRoomSignal(IBossRoom room, BossRoomSignal signal)
+        {
+            if (signal == BossRoomSignal.FightReached) BeginBossIntro(room);
+            else BeginBossFight(room);
+        }
+
+        private void BeginBossIntro(IBossRoom room)
+        {
+            if (room == null || _fightBoss == null || !ReferenceEquals(_fightRoom, room)) return;
+
+            _fightBoss.PlayIntro();
+
+            LockMeetBoss(_fightBoss.IntroTime);
         }
 
         private void AdoptRooms()
@@ -245,7 +260,7 @@ namespace Refraction.Presentation.Combat
 
             if (boss == null || _bossBook == null || !_bossBook.IsDefeated(boss.Type)) return;
 
-            boss.Active(false, false);
+            boss.Active(false);
         }
 
         private void ForgetRoom(IBossRoom room) => _rooms.Remove(room);
@@ -306,7 +321,7 @@ namespace Refraction.Presentation.Combat
 
             if (_bossBook != null && _bossBook.IsDefeated(boss.Type))
             {
-                boss.Active(false, false);
+                boss.Active(false);
                 return;
             }
 
@@ -316,9 +331,7 @@ namespace Refraction.Presentation.Combat
 
             room.CloseDoors();
 
-            boss.Active(true, true);
-
-            LockMeetBoss(boss.IntroTime);
+            boss.Active(true);
         }
 
         private void FinishBossFight()
@@ -333,7 +346,7 @@ namespace Refraction.Presentation.Combat
 
             playerController.SetMeetBoss(false);
 
-            boss.Active(false, false);
+            boss.Active(false);
             room?.Clear();
 
             _bossBook?.MarkDefeated(boss.Type);
@@ -353,7 +366,7 @@ namespace Refraction.Presentation.Combat
 
             playerController.SetMeetBoss(false);
 
-            boss.Active(false, false);
+            boss.Active(false);
             room?.OpenDoors();
         }
 

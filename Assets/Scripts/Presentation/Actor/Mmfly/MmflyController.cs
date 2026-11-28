@@ -3,6 +3,7 @@ using Refraction.Foundation;
 using Refraction.Logic;
 using Refraction.Logic.Actor;
 using Refraction.Logic.Combat;
+using Refraction.Logic.Events;
 using Refraction.Presentation.Combat;
 using Refraction.Presentation.Effects;
 using UnityEngine;
@@ -119,7 +120,8 @@ namespace Refraction.Presentation.Actor
         private Transform _bottom;
         private Collider2D[] _colliders;
         private float _performLeft;
-        private bool _playPerformance;
+        private bool _awaitingIntro;
+        private bool _phase2Played;
 
         private GameRoot Root { get; set; }
 
@@ -181,15 +183,13 @@ namespace Refraction.Presentation.Actor
         }
 
         /// <summary>战斗根的唯一开关：开 = 复位到出生状态再显形，关 = 收起；重打也走这里</summary>
-        public void Active(bool on, bool playPerformance)
+        public void Active(bool on)
         {
             if (!on)
             {
                 Hide();
                 return;
             }
-
-            _playPerformance = playPerformance;
 
             bool wasBuilt = _built;
 
@@ -200,10 +200,42 @@ namespace Refraction.Presentation.Actor
 
             if (wasBuilt) ResetBody();
 
-            if (playPerformance && config.introTime > 0f) BeginPerform(config.introTime);
+            _awaitingIntro = true;
+
+            SetBodyEnabled(false);
         }
 
-        /// <summary>物理帧推进：演出期间只走表演计时，死亡判定与回收也在这里</summary>
+        /// <summary>玩家走进战斗区才算开演：这之前显形也只是一具关着碰撞与执行器的桩</summary>
+        public void PlayIntro()
+        {
+            if (!_built || _dead || !_awaitingIntro) return;
+
+            _awaitingIntro = false;
+
+            BeginIntro();
+        }
+
+        /// <summary>出场演出：震屏 + 粒子；二阶段再演一次也走这里，只是不锁玩家</summary>
+        private void BeginIntro()
+        {
+            if (config.introTime <= 0f)
+            {
+                SetBodyEnabled(true);
+                return;
+            }
+
+            if (config.introShakeTime > 0f && config.introShakeIntensity > 0f)
+            {
+                EventBus<RequestCameraShake>.Publish(new(
+                    Vector2.up * config.introShakeIntensity,
+                    config.introShakeTime,
+                    CameraShakeMode.Omni));
+            }
+
+            BeginPerform(config.introTime);
+        }
+
+        /// <summary>物理帧推进：等演出与演出期间只走计时，死亡判定与回收也在这里</summary>
         public void ManagedTick(float deltaTime)
         {
             if (!_built || !gameObject.activeSelf) return;
@@ -214,7 +246,7 @@ namespace Refraction.Presentation.Actor
                 return;
             }
 
-            if (_dead) return;
+            if (_dead || _awaitingIntro) return;
 
             TickBody(deltaTime);
 
@@ -316,6 +348,13 @@ namespace Refraction.Presentation.Actor
 
             _logic.FixedTick(context, _sight.Sense());
 
+            if (_logic.IsAlive && _logic.Phase2 && !_phase2Played)
+            {
+                _phase2Played = true;
+
+                BeginIntro();
+            }
+
             TickAimLock();
 
             TickTint();
@@ -338,7 +377,7 @@ namespace Refraction.Presentation.Actor
             // 蓄力粒子挂在特效根下、不跟本体显隐：死亡演出期间 TickBody 不再跑，不在这里收就会一直喷
             _hurtFlash?.StopCharging();
 
-            if (_playPerformance && config.deathTime > 0f)
+            if (config.deathTime > 0f)
             {
                 BeginPerform(config.deathTime);
                 return;
@@ -396,6 +435,7 @@ namespace Refraction.Presentation.Actor
         private void Hide()
         {
             _performLeft = 0f;
+            _awaitingIntro = false;
 
             Root?.Effects?.StopBossRoar();
             SetBodyEnabled(true);
@@ -409,6 +449,8 @@ namespace Refraction.Presentation.Actor
         private void ResetBody()
         {
             _performLeft = 0f;
+            _awaitingIntro = false;
+            _phase2Played = false;
 
             Root?.Effects?.StopBossRoar();
             SetBodyEnabled(true);
@@ -600,7 +642,7 @@ namespace Refraction.Presentation.Actor
         /// <summary>无障碍跳过战斗：无敌窗会把伤害整下吞掉，打不动就直接抹血</summary>
         public void DebugKill()
         {
-            if (!_built || _dead) return;
+            if (!_built || _dead || _awaitingIntro) return;
 
             if (_logic.TakeDamage(new Damage(_logic.CurHealth, DamageSource.Melee, Vector2.zero, 0f))) return;
 

@@ -2823,6 +2823,22 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: 10.39
       objectReference: {fileID: 0}
+    - target: {fileID: 5636300762672920280, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
+      propertyPath: m_Size.x
+      value: 11.624205
+      objectReference: {fileID: 0}
+    - target: {fileID: 5636300762672920280, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
+      propertyPath: m_Size.y
+      value: 8.31398
+      objectReference: {fileID: 0}
+    - target: {fileID: 5636300762672920280, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
+      propertyPath: m_Offset.x
+      value: -0.6914787
+      objectReference: {fileID: 0}
+    - target: {fileID: 5636300762672920280, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
+      propertyPath: m_Offset.y
+      value: 3.6345782
+      objectReference: {fileID: 0}
     - target: {fileID: 7321411087814595859, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
       propertyPath: m_LocalPosition.y
       value: 10.39

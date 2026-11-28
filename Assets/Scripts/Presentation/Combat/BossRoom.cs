@@ -10,6 +10,7 @@ namespace Refraction.Presentation.Combat
         private const string LeftDoorName = "DoorLeft";
         private const string RightDoorName = "DoorRight";
         private const string TriggerName = "Trigger";
+        private const string FightTriggerName = "FightTrigger";
 
         [Tooltip("这间房的 Boss（实现 IManagedBoss）：直接拖场景里那只。留空 = 这间房永远不开战。")]
         [SerializeField]
@@ -33,12 +34,13 @@ namespace Refraction.Presentation.Combat
         [SerializeField]
         private float doorSpeed = 14f;
 
-        private BossRoomEnterHandler _onEnter;
+        private BossRoomSignalHandler _onEnter;
         private Vector3 _leftOpen;
         private Vector3 _rightOpen;
         private float _closed;
         private float _target;
         private bool _armed = true;
+        private bool _fightSent;
         private bool _cleared;
 
         public IManagedBoss Boss => boss as IManagedBoss;
@@ -46,7 +48,7 @@ namespace Refraction.Presentation.Combat
         private void Awake()
         {
             CacheDoors();
-            CacheTrigger();
+            CacheTriggers();
         }
 
         private void Start() => _onEnter = CombatRoot.RegisterBossRoom(this);
@@ -70,7 +72,13 @@ namespace Refraction.Presentation.Combat
 
         public void CloseDoors() => _target = 1f;
 
-        public void OpenDoors() => _target = 0f;
+        /// <summary>开门等于这场战斗结束：重打时战斗区要能再报一次，玩家死在房里那条路就走这里</summary>
+        public void OpenDoors()
+        {
+            _target = 0f;
+
+            if (!_cleared) _fightSent = false;
+        }
 
         public void Clear()
         {
@@ -84,10 +92,19 @@ namespace Refraction.Presentation.Combat
             if (_cleared || !_armed || _onEnter == null) return;
 
             _armed = false;
-            _onEnter(this);
+            _onEnter(this, BossRoomSignal.PlayerEntered);
         }
 
-        /// <summary>退出去重新上膛：玩家死在房里、复活在门外时，靠这一步才能再进一次</summary>
+        /// <summary>战斗区：一场战斗只让 Boss 开演一次，锁玩家输入也只这一次</summary>
+        public void OnFightEnter()
+        {
+            if (_cleared || _fightSent || _onEnter == null) return;
+
+            _fightSent = true;
+            _onEnter(this, BossRoomSignal.FightReached);
+        }
+
+        /// <summary>退出进门触发器只重新上膛：战斗区的闩不能在这里拆，否则打到一半走回门口再进来会重演一遍</summary>
         public void OnPlayerExit()
         {
             if (_cleared) return;
@@ -111,26 +128,32 @@ namespace Refraction.Presentation.Combat
         }
 
         /// <summary>触发器是子物体：就地补一个转发器，和敌人探测器同一套做法</summary>
-        private void CacheTrigger()
+        private void CacheTriggers()
         {
-            Transform zone = transform.Find(TriggerName);
+            BindTrigger(TriggerName, false);
+            BindTrigger(FightTriggerName, true);
+        }
+
+        private void BindTrigger(string childName, bool fight)
+        {
+            Transform zone = transform.Find(childName);
             if (zone == null)
             {
-                Debug.LogWarning($"[BossRoom] 找不到 {TriggerName} 子物体：这间房的 Boss 永远不会出场。");
+                Debug.LogWarning($"[BossRoom] 找不到 {childName} 子物体：这一环永远不会触发。");
                 return;
             }
 
             Collider2D trigger = zone.GetComponent<Collider2D>();
             if (trigger == null || !trigger.isTrigger)
             {
-                Debug.LogWarning($"[BossRoom] {TriggerName} 上没有触发器碰撞体（Is Trigger 未勾选）：这间房的 Boss 永远不会出场。");
+                Debug.LogWarning($"[BossRoom] {childName} 上没有触发器碰撞体（Is Trigger 未勾选）：这一环永远不会触发。");
                 return;
             }
 
             BossRoomTrigger forwarder = zone.GetComponent<BossRoomTrigger>();
             if (forwarder == null) forwarder = zone.gameObject.AddComponent<BossRoomTrigger>();
 
-            forwarder.Init(this);
+            forwarder.Init(this, fight);
         }
 
         private void ApplyDoors()

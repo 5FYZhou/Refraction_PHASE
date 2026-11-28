@@ -2,10 +2,17 @@
 
 namespace Refraction.Presentation.Combat
 {
-    /// <summary>进门回调：房间在注册时领走它，玩家踏进触发器就交回自己</summary>
-    public delegate void BossRoomEnterHandler(IBossRoom room);
+    /// <summary>房间上报的信号：进门（关门锁人）与走进战斗区（Boss 才开始演出）</summary>
+    public enum BossRoomSignal
+    {
+        PlayerEntered = 0,
 
-    /// <summary>Boss 房契约：战斗根按它关开门、推进门动画，并取它指认的 Boss 与自己的表对号</summary>
+        FightReached = 1,
+    }
+
+    public delegate void BossRoomSignalHandler(IBossRoom room, BossRoomSignal signal);
+
+    /// <summary>Boss 房契约：战斗根按它关开门、推进门动画，并取它指认的 Boss</summary>
     public interface IBossRoom
     {
         IManagedBoss Boss { get; }
@@ -17,7 +24,6 @@ namespace Refraction.Presentation.Combat
 
         void OpenDoors();
 
-        /// <summary>打完收工：开门并永久熄火，玩家再进出都不再开战</summary>
         void Clear();
     }
 }
