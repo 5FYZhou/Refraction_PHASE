@@ -18,7 +18,8 @@ namespace Refraction.Presentation.Combat
 
         private void OnTriggerExit2D(Collider2D other)
         {
-            if (other != null && other.gameObject.layer == 7)
+            if (other != null && other.gameObject.layer == 7
+                )
                 if (_owner != null) _owner.OnPlayerExit();
         }
     }

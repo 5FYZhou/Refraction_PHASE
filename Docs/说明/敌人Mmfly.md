@@ -17,9 +17,12 @@
 | 开战 | 玩家进入 `DetectCollider` 触发器（第一次 `Visible`）→ `Engaged` 置真，**之后不再清除** |
 | 结束 | 没有脱战出口；血量归零后控制器自己收场（死亡音 + 隐藏），战斗根看到 `IsDead` 去开门 |
 
-- **不进 `EnemyMgr`**：控制器只实现 `IManagedBoos`（`Active` / `ManagedTick` / `IsDead`），
-  由 `CombatRoot` 的 Boss 列表直接驱动。所以它不在全体刷新与调试面板的敌人列表里，
+- **不进 `EnemyMgr`**：控制器只实现 `IManagedBoos`（`Type` / `IsDead` / `Active` / `ManagedTick`），
+  由 `CombatRoot` 直接驱动（Boss 是房间拖进去的那只，战斗根不另存一份列表）。所以它不在全体刷新与调试面板的敌人列表里，
   重打靠 `Active(false)` → `Active(true)` 走 `ResetBody` 复位，别另外找刷新入口。
+- **一种只打一次**：种类是 `BossType`（`Logic/Actor`，只许末尾追加），已击败的记在 `SceneContext.Bosses`（`BossBook`）里，
+  跨关保留、退出播放才清。战斗根开战前查 `IsDefeated`（已打过就直接不开战），打死后 `MarkDefeated`；
+  所以重进同一个场景、或第二间房拖了同一种 Boss，都不会再打。
 - 没有巡逻范围、没有返回态：战斗区域就是视线触发器，触发器画多大就是能发现玩家的范围。
 - 出视线之后 `EnemySight` 仍保留玩家引用，`TargetPos` 继续更新，所以 Boss 不会因为玩家绕后而呆住。
 - Boss 的 `Alert` 直接等于 `Engaged`，丢目标计时对它没有意义。
@@ -138,12 +141,13 @@
 
 ```text
 玩家进 Trigger → 房间上报战斗根（同一间房只报一次，退出触发器时重新上膛）
-  → 战斗根在本关 Boss 列表里对号 → 关门 + boss.Active(true)
-  → boss.IsDead → 战斗根 boss.Active(false) + 房间 Clear()（开门并永久熄火）
+  → 战斗根收下房间上报的 Boss，查 BossBook：已击败就到此为止，不开战也不关门
+  → 未击败 → 关门 + boss.Active(true)
+  → boss.IsDead → 战斗根 boss.Active(false) + 房间 Clear()（开门并永久熄火）+ 记账
 ```
 
 - 玩家死在房里：存档点 / 复活触发的全体刷新同时 `AbortBossFight`——Boss 复位收起、门打开、**不清**「已打完」。
   玩家退到门外再进（触发器退出时重新上膛）就是满血重打。
-- 房间没拖 `boss`、或拖的那只不在本关 Boss 列表里，都只警告不开战：门不关，玩家不会被关进空房。
+- 房间没拖 `boss`（或拖的那只不实现 `IManagedBoos`）只警告不开战：门不关，玩家不会被关进空房。
 - 编辑器调试：按 `T` 把**正在打的那只** Boss 血量打空（`Presentation/Debugging/BossKillHotkey`，
   走 `CombatRoot.FightBoss` → `IManagedBoos.DebugKill`），用来直接验开门与收场；没开战或已收场时按键空转。

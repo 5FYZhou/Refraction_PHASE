@@ -1,11 +1,13 @@
-using Refraction.Logic.Actor;
+﻿using Refraction.Logic.Actor;
 
 namespace Refraction.Presentation.Actor
 {
     /// <summary>Boss 契约：战斗根直接持有并驱动，不进 EnemyMgr</summary>
     /// <remarks>不进 EnemyMgr 也不进全体刷新：复位只能走 Active 关再开</remarks>
-    public interface IManagedBoos
+    public interface IManagedBoss
     {
+        BossType Type { get; }
+
         bool IsDead { get; }
 
         /// <summary>开 = 复位后显形，关 = 收起；重打也走这里</summary>

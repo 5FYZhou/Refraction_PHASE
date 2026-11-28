@@ -11,11 +11,15 @@ namespace Refraction.Presentation.Actor
 {
     /// <summary>Boss mmfly 的组合根：装配、喂玩家位置、按技能阶段转 View、弹反转发、召唤小怪</summary>
     /// <remarks>不进 EnemyMgr：开关、复位与死亡回收都归战斗根经 IManagedBoos 直接管，被房间打开时才第一次装配</remarks>
-    public sealed class MmflyController : MonoBehaviour, IManagedBoos, IRenderTicked
+    public sealed class MmflyController : MonoBehaviour, IManagedBoss, IRenderTicked
     {
         [Tooltip("Boss 参数资产，运行时只读不改。")]
         [SerializeField]
         private MmflyConfig config;
+
+        [Tooltip("这只 Boss 的种类：Boss 战按它记账，一种只打一次。两只不同 Boss 填成同一类就会共用一张门票。")]
+        [SerializeField]
+        private BossType bossType = BossType.Mmfly;
 
         [Tooltip("驱动刚体的执行器：飞行怪那套，无重力、只探墙。")]
         [SerializeField]
@@ -138,6 +142,8 @@ namespace Refraction.Presentation.Actor
 
             CacheReboundZone();
         }
+
+        public BossType Type => bossType;
 
         public bool IsDead => _dead;
 

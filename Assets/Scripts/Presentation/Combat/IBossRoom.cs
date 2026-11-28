@@ -1,4 +1,4 @@
-using Refraction.Presentation.Actor;
+﻿using Refraction.Presentation.Actor;
 
 namespace Refraction.Presentation.Combat
 {
@@ -8,7 +8,7 @@ namespace Refraction.Presentation.Combat
     /// <summary>Boss 房契约：战斗根按它关开门、推进门动画，并取它指认的 Boss 与自己的表对号</summary>
     public interface IBossRoom
     {
-        IManagedBoos Boss { get; }
+        IManagedBoss Boss { get; }
 
         /// <summary>门升降在这里推进：碰撞体跟着门走，慢一帧玩家就能从门缝里挤出去</summary>
         void FixedTick(float deltaTime);

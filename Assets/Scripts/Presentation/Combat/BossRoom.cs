@@ -1,4 +1,4 @@
-using Refraction.Presentation.Actor;
+﻿using Refraction.Presentation.Actor;
 using UnityEngine;
 
 namespace Refraction.Presentation.Combat
@@ -41,12 +41,13 @@ namespace Refraction.Presentation.Combat
         private bool _armed = true;
         private bool _cleared;
 
-        public IManagedBoos Boss => boss as IManagedBoos;
+        public IManagedBoss Boss => boss as IManagedBoss;
 
         private void Awake()
         {
             CacheDoors();
             CacheTrigger();
+            Boss.Active(false);
         }
 
         private void Start() => _onEnter = CombatRoot.RegisterBossRoom(this);

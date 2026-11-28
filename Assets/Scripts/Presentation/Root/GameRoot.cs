@@ -298,7 +298,12 @@ namespace Refraction.Presentation
             service.Init();
         }
 
-        public void BindCombatRoot(CombatRoot combat) => Combat = combat;
+        public void BindCombatRoot(CombatRoot combat)
+        {
+            Combat = combat;
+
+            combat.BindBossBook(_scenectx.Bosses);
+        }
 
         public void UnbindCombatRoot(CombatRoot combat)
         {

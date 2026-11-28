@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using Refraction.Data;
 using Refraction.Foundation;
+using Refraction.Logic;
+using Refraction.Logic.Actor;
 using Refraction.Logic.Combat;
 using Refraction.Logic.Events;
 using Refraction.Presentation.Actor;
@@ -25,18 +27,14 @@ namespace Refraction.Presentation.Combat
         [SerializeField]
         private GameObject playerHeadPrefab;
 
-        [Tooltip("本关的 Boss（实现 IManagedBoos）：由战斗根直接驱动，不经过 EnemyMgr 登记。")]
-        [SerializeField]
-        private MonoBehaviour[] bosses;
-
         private static readonly List<IBossRoom> PendingRooms = new();
 
         private readonly List<IBossRoom> _rooms = new();
-        private readonly List<IManagedBoos> _bosses = new();
 
-        private IManagedBoos _fightBoss;
+        private IManagedBoss _fightBoss;
         private IBossRoom _fightRoom;
-        private bool _bossesAdopted;
+        private BossBook _bossBook;
+        private bool _roomsAdopted;
 
         private readonly List<BulletOwner> _owners = new();
         private readonly Dictionary<GameObject, BulletPool> _pools = new();
@@ -75,7 +73,6 @@ namespace Refraction.Presentation.Combat
             _enemies?.Dispose();
             _enemies = null;
 
-            _bosses.Clear();
             _rooms.Clear();
 
             _fightBoss = null;
@@ -93,8 +90,10 @@ namespace Refraction.Presentation.Combat
         public BulletField Bullets => _bulletField;
 
 #if UNITY_EDITOR
-        public IManagedBoos FightBoss => _fightBoss;
+        public IManagedBoss FightBoss => _fightBoss;
 #endif
+
+        public void BindBossBook(BossBook bosses) => _bossBook = bosses;
 
         public void Attach()
         {
@@ -105,11 +104,10 @@ namespace Refraction.Presentation.Combat
             _enemies ??= new EnemyMgr();
             _root.BindCombatRoot(this);
 
-            if (!_bossesAdopted)
+            if (!_roomsAdopted)
             {
-                _bossesAdopted = true;
+                _roomsAdopted = true;
 
-                AdoptBosses();
                 AdoptRooms();
             }
 
@@ -173,10 +171,7 @@ namespace Refraction.Presentation.Combat
         {
             _enemies?.RenderTick(deltaTime);
 
-            for (int i = 0; i < _bosses.Count; i++)
-            {
-                if (_bosses[i] is IRenderTicked ticked) ticked.RenderTick(deltaTime);
-            }
+            if (_fightBoss is IRenderTicked ticked) ticked.RenderTick(deltaTime);
         }
 
         public BulletLauncher CreateLauncher(GameObject prefab, Transform owner, BulletFaction faction,
@@ -229,26 +224,6 @@ namespace Refraction.Presentation.Combat
             combat?.BeginBossFight(room);
         }
 
-        private void AdoptBosses()
-        {
-            if (bosses == null) return;
-
-            for (int i = 0; i < bosses.Length; i++)
-            {
-                MonoBehaviour entry = bosses[i];
-
-                if (entry == null) continue;
-
-                if (entry is IManagedBoos boss)
-                {
-                    _bosses.Add(boss);
-                    continue;
-                }
-
-                Debug.LogWarning($"[CombatRoot] {entry.name} 没实现 IManagedBoos：它不会被当成 Boss。");
-            }
-        }
-
         private void AdoptRooms()
         {
             for (int i = 0; i < PendingRooms.Count; i++)
@@ -274,9 +249,11 @@ namespace Refraction.Presentation.Combat
         {
             for (int i = 0; i < _rooms.Count; i++) _rooms[i].FixedTick(deltaTime);
 
-            for (int i = 0; i < _bosses.Count; i++) _bosses[i].ManagedTick(deltaTime);
+            if (_fightBoss == null) return;
 
-            if (_fightBoss == null || !_fightBoss.IsDead) return;
+            _fightBoss.ManagedTick(deltaTime);
+
+            if (!_fightBoss.IsDead) return;
 
             FinishBossFight();
         }
@@ -285,13 +262,15 @@ namespace Refraction.Presentation.Combat
         {
             if (room == null || _fightBoss != null) return;
 
-            IManagedBoos boss = OwnedBoss(room.Boss);
+            IManagedBoss boss = room.Boss;
 
             if (boss == null)
             {
-                Debug.LogWarning("[CombatRoot] Boss 房指认的 Boss 不在本关的 Boss 列表里：这间房不会开战。");
+                Debug.LogWarning("[CombatRoot] Boss 房没拖 Boss（或不实现 IManagedBoos）：这间房不会开战。");
                 return;
             }
+
+            if (_bossBook != null && _bossBook.IsDefeated(boss.Type)) return;
 
             _fightBoss = boss;
             _fightRoom = room;
@@ -303,7 +282,7 @@ namespace Refraction.Presentation.Combat
 
         private void FinishBossFight()
         {
-            IManagedBoos boss = _fightBoss;
+            IManagedBoss boss = _fightBoss;
             IBossRoom room = _fightRoom;
 
             _fightBoss = null;
@@ -311,13 +290,15 @@ namespace Refraction.Presentation.Combat
 
             boss.Active(false);
             room?.Clear();
+
+            _bossBook?.MarkDefeated(boss.Type);
         }
 
         private void AbortBossFight()
         {
             if (_fightBoss == null) return;
 
-            IManagedBoos boss = _fightBoss;
+            IManagedBoss boss = _fightBoss;
             IBossRoom room = _fightRoom;
 
             _fightBoss = null;
@@ -325,18 +306,6 @@ namespace Refraction.Presentation.Combat
 
             boss.Active(false);
             room?.OpenDoors();
-        }
-
-        private IManagedBoos OwnedBoss(IManagedBoos boss)
-        {
-            if (boss == null) return null;
-
-            for (int i = 0; i < _bosses.Count; i++)
-            {
-                if (ReferenceEquals(_bosses[i], boss)) return boss;
-            }
-
-            return null;
         }
 
         private void OnCheckpointActivated(CheckpointActivated evt) => _refreshPending = true;
