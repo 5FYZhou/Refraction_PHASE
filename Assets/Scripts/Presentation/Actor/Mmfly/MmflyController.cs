@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Refraction.Presentation.Actor
 {
     /// <summary>Boss mmfly 的组合根：装配、喂玩家位置、按技能阶段转 View、弹反转发、召唤小怪</summary>
-    /// <remarks>不进 EnemyMgr：开关、复位与死亡回收都归战斗根经 IManagedBoos 直接管，被房间打开时才第一次装配</remarks>
+    /// <remarks>不进 EnemyMgr：开关、复位与死亡回收都归战斗根经 IManagedBoss 直接管，被房间打开时才第一次装配</remarks>
     public sealed class MmflyController : MonoBehaviour, IManagedBoss, IRenderTicked
     {
         [Tooltip("Boss 参数资产，运行时只读不改。")]
@@ -101,6 +101,8 @@ namespace Refraction.Presentation.Actor
 
         private const string ReboundChildName = "ReboundCollider";
         private const string ViewChildName = "View";
+        private const string TopChildName = "Top";
+        private const string BottomChildName = "Bottom";
         private const float DirEps = 1e-6f;
         private const float MaxViewAngle = 90f;
         private const float SummonShakeAmp = 0.08f;
@@ -112,6 +114,12 @@ namespace Refraction.Presentation.Actor
         private EnemySpawnState _spawn;
         private bool _built;
         private bool _dead;
+
+        private Transform _top;
+        private Transform _bottom;
+        private Collider2D[] _colliders;
+        private float _performLeft;
+        private bool _playPerformance;
 
         private GameRoot Root { get; set; }
 
@@ -147,7 +155,18 @@ namespace Refraction.Presentation.Actor
 
         public bool IsDead => _dead;
 
+        public float IntroTime => config != null ? config.introTime : 0f;
+
+        public float DeathTime => config != null ? config.deathTime : 0f;
+
         private void Start()
+        {
+            if (_built) return;
+
+            Build();
+        }
+
+        private void Build()
         {
             Root = GameRoot.Instance;
 
@@ -162,7 +181,7 @@ namespace Refraction.Presentation.Actor
         }
 
         /// <summary>战斗根的唯一开关：开 = 复位到出生状态再显形，关 = 收起；重打也走这里</summary>
-        public void Active(bool on)
+        public void Active(bool on, bool playPerformance)
         {
             if (!on)
             {
@@ -170,22 +189,32 @@ namespace Refraction.Presentation.Actor
                 return;
             }
 
-            if (!_built)
-            {
-                gameObject.SetActive(true);
-                return;
-            }
+            _playPerformance = playPerformance;
+
+            bool wasBuilt = _built;
+
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
+            if (!_built) Build();
 
             _dead = false;
 
-            gameObject.SetActive(true);
-            ResetBody();
+            if (wasBuilt) ResetBody();
+
+            if (playPerformance && config.introTime > 0f) BeginPerform(config.introTime);
         }
 
-        /// <summary>物理帧推进：死亡判定与回收也在这里，EnemyMgr 已经不再替这只 Boss 做</summary>
+        /// <summary>物理帧推进：演出期间只走表演计时，死亡判定与回收也在这里</summary>
         public void ManagedTick(float deltaTime)
         {
-            if (!_built || _dead || !gameObject.activeSelf) return;
+            if (!_built || !gameObject.activeSelf) return;
+
+            if (_performLeft > 0f)
+            {
+                TickPerform(deltaTime);
+                return;
+            }
+
+            if (_dead) return;
 
             TickBody(deltaTime);
 
@@ -264,6 +293,10 @@ namespace Refraction.Presentation.Actor
 
             CacheView();
 
+            _top = transform.Find(TopChildName);
+            _bottom = transform.Find(BottomChildName);
+            _colliders = GetComponentsInChildren<Collider2D>(true);
+
             _spawn = new EnemySpawnState(
                 EnemyKind.Mmfly,
                 transform.position,
@@ -300,13 +333,73 @@ namespace Refraction.Presentation.Actor
             _dead = true;
 
             Root?.Audio?.EnqueueSfx(AudioId.EnemyDeath);
+            _minions?.Clear();
+
+            // 蓄力粒子挂在特效根下、不跟本体显隐：死亡演出期间 TickBody 不再跑，不在这里收就会一直喷
+            _hurtFlash?.StopCharging();
+
+            if (_playPerformance && config.deathTime > 0f)
+            {
+                BeginPerform(config.deathTime);
+                return;
+            }
 
             Hide();
         }
 
+        /// <summary>演出期间关碰撞与执行器：玩家打不到、Boss 也不动，计时走完再决定收场还是开打</summary>
+        private void BeginPerform(float time)
+        {
+            _performLeft = time;
+
+            SetBodyEnabled(false);
+            Root?.Effects?.PlayBossRoar(RoarCenter(), time);
+        }
+
+        private void TickPerform(float deltaTime)
+        {
+            _performLeft -= deltaTime;
+
+            if (_performLeft > 0f) return;
+
+            _performLeft = 0f;
+
+            if (_dead)
+            {
+                Hide();
+                return;
+            }
+
+            SetBodyEnabled(true);
+        }
+
+        private void SetBodyEnabled(bool on)
+        {
+            if (_colliders != null)
+            {
+                for (int i = 0; i < _colliders.Length; i++)
+                {
+                    if (_colliders[i] != null) _colliders[i].enabled = on;
+                }
+            }
+
+            moveMotor.SetMotorEnabled(on);
+        }
+
+        /// <summary>演出粒子放在 Top 与 Bottom 的中点：吃特效模块的资源与实例，这里只给位置</summary>
+        private Vector2 RoarCenter() =>
+            _top == null || _bottom == null
+                ? transform.position
+                : ((Vector2)_top.position + (Vector2)_bottom.position) * 0.5f;
+
         /// <summary>收起并清场：小怪是独立登记进 EnemyMgr 的，不跟着清就会被全体刷新原地复活在房里</summary>
         private void Hide()
         {
+            _performLeft = 0f;
+
+            Root?.Effects?.StopBossRoar();
+            SetBodyEnabled(true);
+
             _hurtFlash?.StopCharging();
             _minions?.Clear();
 
@@ -315,6 +408,11 @@ namespace Refraction.Presentation.Actor
 
         private void ResetBody()
         {
+            _performLeft = 0f;
+
+            Root?.Effects?.StopBossRoar();
+            SetBodyEnabled(true);
+
             _logic?.Dispose();
             _minions?.Clear();
 

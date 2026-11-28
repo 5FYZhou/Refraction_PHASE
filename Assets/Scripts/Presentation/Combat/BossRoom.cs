@@ -11,7 +11,7 @@ namespace Refraction.Presentation.Combat
         private const string RightDoorName = "DoorRight";
         private const string TriggerName = "Trigger";
 
-        [Tooltip("这间房的 Boss（实现 IManagedBoos）：直接拖场景里那只。留空 = 这间房永远不开战。")]
+        [Tooltip("这间房的 Boss（实现 IManagedBoss）：直接拖场景里那只。留空 = 这间房永远不开战。")]
         [SerializeField]
         private MonoBehaviour boss;
 
@@ -47,7 +47,6 @@ namespace Refraction.Presentation.Combat
         {
             CacheDoors();
             CacheTrigger();
-            Boss.Active(false);
         }
 
         private void Start() => _onEnter = CombatRoot.RegisterBossRoom(this);

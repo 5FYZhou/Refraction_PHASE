@@ -12,9 +12,6 @@ namespace Refraction.Presentation.Combat
 {
     public class CombatRoot : MonoBehaviour, ISceneRoot, IPhysicsTicked, IRenderTicked
     {
-        private const int BulletPoolSize = 32;
-        private const int BulletPrewarm = 4;
-
         public int Order => SceneOrder.World;
 
         [SerializeField]
@@ -34,6 +31,8 @@ namespace Refraction.Presentation.Combat
         private IManagedBoss _fightBoss;
         private IBossRoom _fightRoom;
         private BossBook _bossBook;
+        private float _meetBossUntil = -1f;
+        private float _bossFinishAt = -1f;
         private bool _roomsAdopted;
 
         private readonly List<BulletOwner> _owners = new();
@@ -241,6 +240,12 @@ namespace Refraction.Presentation.Combat
             if (room == null || _rooms.Contains(room)) return;
 
             _rooms.Add(room);
+
+            IManagedBoss boss = room.Boss;
+
+            if (boss == null || _bossBook == null || !_bossBook.IsDefeated(boss.Type)) return;
+
+            boss.Active(false, false);
         }
 
         private void ForgetRoom(IBossRoom room) => _rooms.Remove(room);
@@ -249,13 +254,42 @@ namespace Refraction.Presentation.Combat
         {
             for (int i = 0; i < _rooms.Count; i++) _rooms[i].FixedTick(deltaTime);
 
+            ReleaseMeetBoss();
+
             if (_fightBoss == null) return;
 
             _fightBoss.ManagedTick(deltaTime);
 
             if (!_fightBoss.IsDead) return;
 
+            if (_bossFinishAt < 0f) _bossFinishAt = Time.fixedTime + Mathf.Max(0f, _fightBoss.DeathTime);
+
+            if (Time.fixedTime < _bossFinishAt) return;
+
             FinishBossFight();
+        }
+
+        private void ReleaseMeetBoss()
+        {
+            if (_meetBossUntil < 0f || Time.fixedTime < _meetBossUntil) return;
+
+            _meetBossUntil = -1f;
+
+            playerController.SetMeetBoss(false);
+        }
+
+        private void LockMeetBoss(float introTime)
+        {
+            if (introTime <= 0f)
+            {
+                _meetBossUntil = -1f;
+                playerController.SetMeetBoss(false);
+                return;
+            }
+
+            _meetBossUntil = Time.fixedTime + introTime;
+
+            playerController.SetMeetBoss(true);
         }
 
         private void BeginBossFight(IBossRoom room)
@@ -266,18 +300,25 @@ namespace Refraction.Presentation.Combat
 
             if (boss == null)
             {
-                Debug.LogWarning("[CombatRoot] Boss 房没拖 Boss（或不实现 IManagedBoos）：这间房不会开战。");
+                Debug.LogWarning("[CombatRoot] Boss 房没拖 Boss（或不实现 IManagedBoss）：这间房不会开战。");
                 return;
             }
 
-            if (_bossBook != null && _bossBook.IsDefeated(boss.Type)) return;
+            if (_bossBook != null && _bossBook.IsDefeated(boss.Type))
+            {
+                boss.Active(false, false);
+                return;
+            }
 
             _fightBoss = boss;
             _fightRoom = room;
+            _bossFinishAt = -1f;
 
             room.CloseDoors();
 
-            boss.Active(true);
+            boss.Active(true, true);
+
+            LockMeetBoss(boss.IntroTime);
         }
 
         private void FinishBossFight()
@@ -287,8 +328,12 @@ namespace Refraction.Presentation.Combat
 
             _fightBoss = null;
             _fightRoom = null;
+            _bossFinishAt = -1f;
+            _meetBossUntil = -1f;
 
-            boss.Active(false);
+            playerController.SetMeetBoss(false);
+
+            boss.Active(false, false);
             room?.Clear();
 
             _bossBook?.MarkDefeated(boss.Type);
@@ -303,8 +348,12 @@ namespace Refraction.Presentation.Combat
 
             _fightBoss = null;
             _fightRoom = null;
+            _bossFinishAt = -1f;
+            _meetBossUntil = -1f;
 
-            boss.Active(false);
+            playerController.SetMeetBoss(false);
+
+            boss.Active(false, false);
             room?.OpenDoors();
         }
 

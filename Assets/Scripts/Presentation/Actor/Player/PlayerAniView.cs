@@ -19,6 +19,7 @@ namespace Refraction.Presentation.Actor
         private const string BlackUpParam = "BlackUp";
         private const string BlackDownParam = "BlackDown";
         private const string BlackForwardParam = "BlackForward";
+        private const string MeetBossParam = "MeetBoss";
 
         private static readonly int MoveId = Animator.StringToHash(MoveParam);
         private static readonly int JumpId = Animator.StringToHash(JumpParam);
@@ -32,6 +33,7 @@ namespace Refraction.Presentation.Actor
         private static readonly int BlackUpId = Animator.StringToHash(BlackUpParam);
         private static readonly int BlackDownId = Animator.StringToHash(BlackDownParam);
         private static readonly int BlackForwardId = Animator.StringToHash(BlackForwardParam);
+        private static readonly int MeetBossId = Animator.StringToHash(MeetBossParam);
 
         [Tooltip("播放玩家动画的动画器。留空则从自身或子物体上找（预制体里挂在 View 上）。")]
         [SerializeField]
@@ -58,6 +60,8 @@ namespace Refraction.Presentation.Actor
         private bool _blackForward;
         private bool _blackForwardApplied;
         private bool _blackBusy;
+        private bool _meetBoss;
+        private bool _meetBossApplied;
         private MovementStateTag _lastTag;
         private bool _wasAirborne;
         private bool _warnedNoAnimator;
@@ -100,8 +104,8 @@ namespace Refraction.Presentation.Actor
 
             _lastTag = tag;
 
-            // 冲刺与黑攻击不判落地：这两类态没接 Land 出边，触发会挂到下次进 jump 误播
-            if (dash || _blackBusy) return;
+            // 冲刺、黑攻击、见 Boss 都不判落地：这些态没接 Land 出边，触发会挂到下次进 jump 误播
+            if (dash || _blackBusy || _meetBoss) return;
 
             // 蹲姿同理：起身当帧不补落地，但离地记账照常推进
             if (crouched)
@@ -135,6 +139,9 @@ namespace Refraction.Presentation.Actor
 
         /// <summary>直接开关下蹲前摇：单帧 clip，靠参数保持姿势直到蹲满</summary>
         public void PlayCrouchPrepare(bool preparing) => Write(CrouchPrepareId, preparing, ref _crouchPrepare, ref _crouchPrepareApplied);
+
+        /// <summary>见 Boss 演出：优先级最高，蹲姿与黑攻击都让位</summary>
+        public void PlayMeetBoss(bool on) => Write(MeetBossId, on, ref _meetBoss, ref _meetBossApplied);
 
         /// <summary>黑形态上/下突进与普攻：三个 bool 互斥，动画器从任意态切入</summary>
         /// <remarks>蹲着平突（BlackDashLevel）暂无素材，保持蹲姿不参与</remarks>

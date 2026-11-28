@@ -1975,8 +1975,6 @@ MonoBehaviour:
   playerController: {fileID: 1515487013}
   afterimagePrefab: {fileID: 4492115629568869392, guid: d5918cd7a3fd13740a89e823af491b90, type: 3}
   playerHeadPrefab: {fileID: 0}
-  bosses:
-  - {fileID: 260467963}
 --- !u!4 &1512647168
 Transform:
   m_ObjectHideFlags: 0

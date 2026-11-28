@@ -97,6 +97,7 @@ namespace Refraction.Presentation.Effects
         private Pool<Spark> _worldReversePool;
         private MoveDustState _moveDust;
         private ChargeDashState _chargeDash;
+        private RoarState _bossRoar;
         private GameObject _chargeInPrefab;
         private Pool<ChargeInState> _chargeInPool;
 
@@ -113,6 +114,7 @@ namespace Refraction.Presentation.Effects
         private bool _warnedNoMoveDust;
         private bool _warnedNoChargeDash;
         private bool _warnedNoChargeIn;
+        private bool _warnedNoBossRoar;
 
         public void Init(Transform parent)
         {
@@ -138,6 +140,7 @@ namespace Refraction.Presentation.Effects
             TickShapes(deltaTime);
             TickChargeIns(deltaTime);
             _moveDust?.Tick();
+            _bossRoar?.Tick();
 
             if (_states.Count == 0) return;
 
@@ -278,6 +281,18 @@ namespace Refraction.Presentation.Effects
             spark.Play(position, Vector2.up, color);
             _liveWorldReverses.Add(spark);
         }
+
+        /// <summary>Boss 演出粒子：中点播一次，发射窗口 = duration，播完等粒子自己断气再收回</summary>
+        public void PlayBossRoar(Vector2 position, float duration)
+        {
+            if (duration <= 0f) return;
+
+            if (!EnsureBossRoar()) return;
+
+            _bossRoar.Play(position, duration);
+        }
+
+        public void StopBossRoar() => _bossRoar?.Stop();
 
         /// <summary>移动扬尘：地面上跑动期间挂单实例常驻，on = false 当帧停发射并隐藏，位置每帧贴到 follow</summary>
         public void SetMoveDust(Transform follow, bool on, Color? color = null)
@@ -745,6 +760,31 @@ namespace Refraction.Presentation.Effects
             return true;
         }
 
+        private bool EnsureBossRoar()
+        {
+            if (_bossRoar != null) return true;
+
+            GameObject prefab = Resources.Load<GameObject>(ResPath.BossRoar);
+
+            if (prefab == null)
+            {
+                if (!_warnedNoBossRoar)
+                {
+                    _warnedNoBossRoar = true;
+                    Debug.LogWarning($"[EffectModule] 找不到粒子预制体 Resources/{ResPath.BossRoar}，Boss 演出粒子不播放。");
+                }
+
+                return false;
+            }
+
+            GameObject go = Object.Instantiate(prefab, _effectRoot);
+            go.SetActive(false);
+
+            _bossRoar = new RoarState(go);
+
+            return true;
+        }
+
         private bool EnsureChargeInPool()
         {
             if (_chargeInPool != null) return true;
@@ -869,6 +909,7 @@ namespace Refraction.Presentation.Effects
 
             _moveDust = null;
             _chargeDash = null;
+            _bossRoar = null;
 
             _sparkPool?.Dispose();
             _sparkPool = null;
@@ -1400,6 +1441,70 @@ namespace Refraction.Presentation.Effects
                 Transform t = _go.transform;
                 t.position = new Vector3(_position.x, _position.y, 0f);
                 t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(_direction.y, _direction.x) * Mathf.Rad2Deg);
+            }
+        }
+
+        /// <summary>Boss 演出粒子：单实例，duration 就是发射窗口，播完由粒子自己断气收场</summary>
+        private sealed class RoarState
+        {
+            private readonly GameObject _go;
+            private readonly ParticleSystem _ps;
+
+            private bool _playing;
+            private bool _settled;
+
+            public RoarState(GameObject go)
+            {
+                _go = go;
+                _ps = go.GetComponent<ParticleSystem>();
+            }
+
+            public void Play(Vector2 position, float duration)
+            {
+                _playing = true;
+                _settled = false;
+
+                _go.SetActive(true);
+                _go.transform.position = new Vector3(position.x, position.y, 0f);
+
+                if (_ps == null) return;
+
+                // duration 只能在完全停止时写，预制体是 playOnAwake，激活当帧就已经播起来了
+                _ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+                ParticleSystem.MainModule main = _ps.main;
+                main.duration = duration;
+
+                _ps.Clear(true);
+                _ps.Play(true);
+            }
+
+            public void Tick()
+            {
+                if (!_playing) return;
+
+                // Play 的当帧粒子还没吐出来，IsAlive 必然是 false，跳过一帧再判
+                if (!_settled)
+                {
+                    _settled = true;
+                    return;
+                }
+
+                if (_ps != null && _ps.IsAlive(true)) return;
+
+                Stop();
+            }
+
+            public void Stop()
+            {
+                if (!_playing) return;
+
+                _playing = false;
+                _settled = false;
+
+                if (_ps != null) _ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+                if (_go != null) _go.SetActive(false);
             }
         }
 

@@ -288,6 +288,8 @@ namespace Refraction.Presentation.Actor
 
         public bool IsDead => _dead;
 
+        public void SetMeetBoss(bool on) => _logic?.SetMeetBoss(on);
+
         public void FixedTick(float deltaTime)
         {
             if (!_attached) return;
@@ -586,6 +588,7 @@ namespace Refraction.Presentation.Actor
 
             if (_aniView != null)
             {
+                _aniView.PlayMeetBoss(_logic.MeetBoss);
                 _aniView.PlayBlackAttack(_logic.AttackTag);
                 _aniView.PlayLocomotion(_logic.CurrentTag, _logic.PostureTag, _logic.MoveX,
                     _logic.IsHurt, _context.WorldInfo.FrameStartVelocity.y);

@@ -38,6 +38,7 @@ namespace Refraction.Logic.Actor
         private MovementStateTag _pendingEntryTag;
         private int _pendingEntryFace;
         private bool _hasPendingEntry;
+        private bool _meetBossReset;
 
         public PlayerLogic(IMoveMotor motor, PlayerConfig config, InputBuffer buffer, 
             IBulletLauncher launcher, IHurtView hurtView, IBlackAttackView blackAttack = null) : base(motor, config, hurtView)
@@ -163,7 +164,45 @@ namespace Refraction.Logic.Actor
 
         public Vector2 Position => Vector2.zero;
 
+        public bool MeetBoss { get; private set; }
+
+        public void SetMeetBoss(bool on)
+        {
+            if (MeetBoss == on) return;
+
+            MeetBoss = on;
+            _meetBossReset = on;
+        }
+
         protected override void OnFixedTick(in LogicContext ctx)
+        {
+            if (MeetBoss)
+            {
+                if (_meetBossReset)
+                {
+                    _meetBossReset = false;
+                    ResetGroupsForMeetBoss(in ctx);
+                }
+
+                LogicContext quiet = new(default, ctx.WorldInfo, ctx.GameTime);
+
+                TickPlayer(in quiet);
+                return;
+            }
+
+            TickPlayer(in ctx);
+        }
+
+        private void ResetGroupsForMeetBoss(in LogicContext ctx)
+        {
+            CancelCharge();
+            Conditions.ClearHurt();
+            _attackGroup.ChangeState(AttackStateTag.None, in ctx);
+            _postureGroup.InterruptToStand(in ctx);
+            _moveGroup.ChangeState(MovementStateTag.Idle, in ctx);
+        }
+
+        private void TickPlayer(in LogicContext ctx)
         {
             // 记在移动之前：帧末位置可能已在平台外
             if (ctx.WorldInfo.Grounded) RememberGround(ctx.WorldInfo.Pos);

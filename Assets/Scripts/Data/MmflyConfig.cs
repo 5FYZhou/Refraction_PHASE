@@ -146,5 +146,14 @@ namespace Refraction.Data
         [Tooltip("伤害的击退初速度（单位/秒）：0 表示不击退。")]
         [Min(0f)]
         public float contactKnockback = 8f;
+
+        [Header("演出")]
+        [Tooltip("出场演出时长（秒）：这段时间 Boss 不推进 AI、不接伤害、不动，玩家锁输入；0 = 不演出。")]
+        [Min(0f)]
+        public float introTime = 1.2f;
+
+        [Tooltip("死亡演出时长（秒）：这段时间 Boss 不接伤害、不移动，演完才消失；0 = 立即消失。")]
+        [Min(0f)]
+        public float deathTime = 1.5f;
     }
 }
