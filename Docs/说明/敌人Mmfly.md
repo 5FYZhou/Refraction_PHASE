@@ -145,3 +145,5 @@
 - 玩家死在房里：存档点 / 复活触发的全体刷新同时 `AbortBossFight`——Boss 复位收起、门打开、**不清**「已打完」。
   玩家退到门外再进（触发器退出时重新上膛）就是满血重打。
 - 房间没拖 `boss`、或拖的那只不在本关 Boss 列表里，都只警告不开战：门不关，玩家不会被关进空房。
+- 编辑器调试：按 `T` 把**正在打的那只** Boss 血量打空（`Presentation/Debugging/BossKillHotkey`，
+  走 `CombatRoot.FightBoss` → `IManagedBoos.DebugKill`），用来直接验开门与收场；没开战或已收场时按键空转。

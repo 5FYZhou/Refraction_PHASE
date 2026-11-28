@@ -493,6 +493,16 @@ namespace Refraction.Presentation.Actor
         }
 
 #if UNITY_EDITOR
+        /// <summary>无障碍跳过战斗：无敌窗会把伤害整下吞掉，打不动就直接抹血</summary>
+        public void DebugKill()
+        {
+            if (!_built || _dead) return;
+
+            if (_logic.TakeDamage(new Damage(_logic.CurHealth, DamageSource.Melee, Vector2.zero, 0f))) return;
+
+            _logic.SetHealth(0);
+        }
+
         private void Reset()
         {
             bulletMuzzle = Vector2.zero;

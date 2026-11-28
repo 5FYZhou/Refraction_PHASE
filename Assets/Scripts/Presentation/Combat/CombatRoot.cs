@@ -92,6 +92,10 @@ namespace Refraction.Presentation.Combat
 
         public BulletField Bullets => _bulletField;
 
+#if UNITY_EDITOR
+        public IManagedBoos FightBoss => _fightBoss;
+#endif
+
         public void Attach()
         {
             _root ??= GameRoot.Instance;
