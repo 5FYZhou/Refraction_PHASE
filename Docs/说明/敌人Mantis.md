@@ -36,6 +36,7 @@
 | 后摇 | 立定不动，不追不转向 | `blackRecoverTime` |
 
 - 形态在进攻击态那一帧锁死，中途翻极性不改动作。
+- **前摇全程把攻击范围那块矩形亮成半透明红并闪烁**（`blackWarnFlashCount` / `blackWarnFlashOnTime` / `blackWarnFlashInterval`）；前摇一结束立刻截断，红光不会残留到位移段。实现是 `Effects/AttackRangeFlash.cs`：1×1 单元网格，每帧按世界矩形摆位置与尺寸（不跟父级镜像走，避免转身时翻两次），闪相位由控制器在渲染帧推进。
 - 黑形态可弹反：玩家子弹进 `ReboundCollider` 就按原轨迹弹回，冷却 `reboundCooldown`，**不打断当前攻击**。
 
 ## 四、白形态攻击
@@ -55,9 +56,10 @@
 
 1. 逻辑在攻击段的两个时机调用 `RequestHit()`（只举旗，不算几何）。
 2. `MantisController.OnTick` 在 `FixedTick` 之后取旗，调 `ApplyAreaDamage()`。
-3. 区域 = 以身体为基准、朝面朝方向摆的矩形：中心 `(face × attackRange / 2, attackCenterY)`，尺寸 `(attackRange, attackHeight)`。
-4. `Physics2D.OverlapBoxNonAlloc` 找 `HurtBox`，同一帧里同一个 `IHurtable` 只吃一次；伤害方向按面朝侧。
-5. 伤害走 `DamageSource.Contact`，所以敌人之间不会互相伤害（`EnemyLogicBase.TakeDamage` 挡掉该来源）。
+3. 区域有两套来源，由控制器上的 `attackRangeZone` 决定：**拖了触发器 → 每帧读它的 `bounds`（世界包围盒）**，转身时触发器跟着镜像，框自动翻到另一侧；**留空 → 中心 `(face × attackRange / 2, attackCenterY)`、尺寸 `(attackRange, attackHeight)`**。
+4. 前摇红框与伤害框吃的是**同一个 `ResolveAttackArea()`**，所以两者永远重合（`AttackRangeFlash` 用世界坐标摆放、按父级 `lossyScale` 反算尺寸——敌人转身翻的是根节点 `localScale`，挂在下面再用局部坐标会翻两次）。
+5. `Physics2D.OverlapBoxNonAlloc` 找 `HurtBox`，同一帧里同一个 `IHurtable` 只吃一次；伤害方向按面朝侧。
+6. 伤害走 `DamageSource.Contact`，所以敌人之间不会互相伤害（`EnemyLogicBase.TakeDamage` 挡掉该来源）。
 
 > 逻辑层不碰物理：范围多大、落点在哪由控制器在 Scene 里画出来，这是两只"看得见的框"。
 
@@ -79,10 +81,12 @@
 | `WarriorMotor` | 执行器，挂在根节点上并拖进 `moveMotor` |
 
 控制器可调项：`config`、`moveMotor`、`blackForm`、`bulletPrefab`、`bulletMuzzle`、`chargeInColor`、
-`patrolOffset`、`patrolSize`、`stopDistance`、`attackRange`、`attackHeight`、`attackCenterY`、`reboundFlashTime`。
+`patrolOffset`、`patrolSize`、`stopDistance`、`attackRange`、`attackHeight`、`attackCenterY`、`attackRangeZone`、`reboundFlashTime`。
+
+> `attackRangeZone` 拖上后，`attackRange` / `attackHeight` / `attackCenterY` 三个值就只用于 Gizmos 兜底，伤害与红框都改吃触发器；红框跟随是世界坐标实时采样，触发器挂在 `View` 下即随转身镜像。
 
 ## 八、尚未实现
 
 - 攻击没有冷却与次数上限：站定距离内会按"前摇 → 位移 → 后摇"无限循环。
 - 位移撞墙不会提前收手（交给物理拦），定时走完才结算第二段。
-- 没有攻击的蓄力粒子以外的预警表现；白形态两枪之间只有位移。
+- 白形态两枪之间只有蓄力粒子，没有范围预警；红框预警目前只挂黑的攻击前摇。

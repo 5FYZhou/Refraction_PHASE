@@ -25,6 +25,18 @@ namespace Refraction.Data
         [Min(0f)]
         public float blackRecoverTime = 0.5f;
 
+        [Tooltip("前摇时攻击范围红光闪烁次数：0 表示不闪。总时长超过前摇就只闪这么多次。")]
+        [Min(0)]
+        public int blackWarnFlashCount = 3;
+
+        [Tooltip("红光每次亮起的时长（秒）")]
+        [Min(0f)]
+        public float blackWarnFlashOnTime = 0.12f;
+
+        [Tooltip("红光两次亮起之间的熄灭时长（秒）")]
+        [Min(0f)]
+        public float blackWarnFlashInterval = 0.1f;
+
         [Header("位移（黑白共用）")]
         [Tooltip("快速位移的速度（单位/秒）：黑的攻击后前冲、白的两枪之间前冲都用它。")]
         [Min(0f)]

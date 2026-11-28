@@ -60,9 +60,13 @@ namespace Refraction.Presentation.Actor
         [SerializeField]
         private float attackHeight = 1.6f;
 
-        [Tooltip("攻击范围中心相对枢轴的高度（单位）：框的竖直中心，按身体的腰线调。")]
+        [Tooltip("攻击范围中心相对枢轴的高度（单位）：框的竖直中心，按身体的腰线调。仅在没拖 attackRangeZone 时生效。")]
         [SerializeField]
         private float attackCenterY = 0.6f;
+
+        [Tooltip("攻击范围触发器：拖一个矩形 Trigger（要随转身镜像就挂到 View 下）。\n拖了就每帧读它的世界包围盒当范围，上面三个值不再参与；留空则按面朝方向与三个值算。")]
+        [SerializeField]
+        private Collider2D attackRangeZone;
 
         [Tooltip("弹反成功时 ReboundCollider 红光亮起的时长（秒）：0 表示不闪。")]
         [Min(0f)]
@@ -80,7 +84,9 @@ namespace Refraction.Presentation.Actor
         private EnemyTint _tint;
         private HurtFlash _hurtFlash;
         private ReboundFlash _reboundFlash;
+        private AttackRangeFlash _rangeFlash;
         private bool _tintBlack;
+        private bool _warnLast;
 
         private EnemyArea _patrolArea;
 
@@ -115,6 +121,7 @@ namespace Refraction.Presentation.Actor
 
             _hurtFlash = new(Root.Effects, transform, config.flashTime);
             _logic = new MantisLogic(moveMotor, config, _hurtFlash, true, stopDistance, bulletMuzzle, blackForm);
+            _rangeFlash = new AttackRangeFlash(transform);
 
             HitBoxBinder.Bind(transform, _logic, _logic);
 
@@ -133,6 +140,7 @@ namespace Refraction.Presentation.Actor
 
             if (_logic.ConsumeHit()) ApplyAreaDamage();
 
+            TickWarnRange(deltaTime);
             TickTint();
             _reboundFlash?.Tick(deltaTime);
             _hurtFlash.SetCharging(
@@ -167,6 +175,8 @@ namespace Refraction.Presentation.Actor
         protected override void OnRecycle()
         {
             _hurtFlash?.StopCharging();
+            _rangeFlash?.Hide();
+            _warnLast = false;
         }
 
         protected override void ResetBody()
@@ -185,6 +195,9 @@ namespace Refraction.Presentation.Actor
 
             _sight.Reset();
 
+            _rangeFlash?.Hide();
+            _warnLast = false;
+
             moveMotor.FaceTowards(new Vector2(SpawnState.FaceSign, 0f));
             moveMotor.SpawnAt(SpawnState.Position, Vector2.zero);
 
@@ -196,6 +209,7 @@ namespace Refraction.Presentation.Actor
         {
             _logic?.Dispose();
             _reboundFlash?.Dispose();
+            _rangeFlash?.Dispose();
         }
 
         /// <summary>前方范围伤害：按面朝方向摆一个矩形，框内每个受击目标一帧只吃一次</summary>
@@ -203,10 +217,7 @@ namespace Refraction.Presentation.Actor
         {
             if (_logic == null) return;
 
-            int face = moveMotor.FaceSign;
-
-            Vector2 center = (Vector2)transform.position + new Vector2(face * attackRange * 0.5f, attackCenterY);
-            Vector2 size = new Vector2(attackRange, attackHeight);
+            ResolveAttackArea(out Vector2 center, out Vector2 size);
 
             int count = Physics2D.OverlapBoxNonAlloc(center, size, 0f, _hits);
 
@@ -228,6 +239,25 @@ namespace Refraction.Presentation.Actor
             }
         }
 
+        /// <summary>攻击范围的真值：拖了触发器就每帧读它的世界包围盒（转身镜像自然跟随），否则按面朝方向摆</summary>
+        private void ResolveAttackArea(out Vector2 center, out Vector2 size)
+        {
+            if (attackRangeZone != null)
+            {
+                Bounds bounds = attackRangeZone.bounds;
+
+                center = bounds.center;
+                size = bounds.size;
+
+                return;
+            }
+
+            int face = moveMotor.FaceSign;
+
+            center = (Vector2)transform.position + new Vector2(face * attackRange * 0.5f, attackCenterY);
+            size = new Vector2(attackRange, attackHeight);
+        }
+
         /// <summary>同一个身体可能挂多个受击盒：同一帧里只让第一个生效</summary>
         private bool AlreadyHit(int index, IHurtable target)
         {
@@ -243,6 +273,35 @@ namespace Refraction.Presentation.Actor
             }
 
             return false;
+        }
+
+        /// <summary>黑前摇整段亮红闪：进前摇那帧起闪，前摇一结束立刻截断，不留残影</summary>
+        private void TickWarnRange(float deltaTime)
+        {
+            bool warn = _logic != null && _logic.Black &&
+                _logic.CurrentTag == EnemyStateTag.Attack &&
+                _logic.Phase == MantisAttackPhase.Windup;
+
+            if (warn)
+            {
+                ResolveAttackArea(out Vector2 center, out Vector2 size);
+                _rangeFlash?.Place(center, size);
+
+                if (!_warnLast)
+                {
+                    _rangeFlash?.StartBlink(
+                        config.blackWarnFlashCount,
+                        config.blackWarnFlashOnTime,
+                        config.blackWarnFlashInterval);
+                }
+            }
+            else if (_warnLast)
+            {
+                _rangeFlash?.Hide();
+            }
+
+            _warnLast = warn;
+            _rangeFlash?.Tick(deltaTime);
         }
 
         private void TickTint()
@@ -317,11 +376,23 @@ namespace Refraction.Presentation.Actor
             Gizmos.color = EnemyGizmos.Chase;
             Gizmos.DrawWireSphere(transform.position, stopDistance);
 
-            int face = moveMotor != null ? moveMotor.FaceSign : 1;
-            Vector3 center = transform.position + new Vector3(face * attackRange * 0.5f, attackCenterY, 0f);
+            Vector2 areaCenter;
+            Vector2 areaSize;
+
+            if (attackRangeZone != null)
+            {
+                areaCenter = attackRangeZone.bounds.center;
+                areaSize = attackRangeZone.bounds.size;
+            }
+            else
+            {
+                int face = moveMotor != null ? moveMotor.FaceSign : 1;
+                areaCenter = (Vector2)transform.position + new Vector2(face * attackRange * 0.5f, attackCenterY);
+                areaSize = new Vector2(attackRange, attackHeight);
+            }
 
             Gizmos.color = EnemyGizmos.Muzzle;
-            Gizmos.DrawWireCube(center, new Vector3(attackRange, attackHeight, 0.01f));
+            Gizmos.DrawWireCube(areaCenter, new Vector3(areaSize.x, areaSize.y, 0.01f));
 
             if (bulletPrefab != null) EnemyGizmos.DrawMuzzle(transform, bulletMuzzle);
         }
