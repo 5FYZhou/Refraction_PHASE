@@ -379,9 +379,6 @@ namespace Refraction.Presentation.Actor
                 chargeInColor);
         }
 
-        private static Color Tint(Color color, bool invert) =>
-            invert ? new Color(1f - color.r, 1f - color.g, 1f - color.b, color.a) : color;
-
         /// <summary>死亡即回收：死亡音在自己这里放，EnemyMgr 已经收不到这只 Boss 了</summary>
         private void Die()
         {
@@ -396,7 +393,7 @@ namespace Refraction.Presentation.Actor
             if (config.deathTime > 0f)
             {
                 ShakeCamera(config.deathShakeIntensity, config.deathShakeTime);
-                Root?.Effects?.PlayBossDie(RoarCenter(), config.deathTime, Tint(bossDieColor, _tintBlack));
+                Root?.Effects?.PlayBossDie(RoarCenter(), config.deathTime, ColorInvert.Of(bossDieColor, _tintBlack));
 
                 BeginPerform(config.deathTime);
                 return;

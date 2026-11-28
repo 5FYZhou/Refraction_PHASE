@@ -1,4 +1,5 @@
-﻿using Refraction.Logic.Events;
+﻿using Refraction.Foundation;
+using Refraction.Logic.Events;
 using Refraction.Logic.Level;
 using TMPro;
 using UnityEngine;
@@ -52,11 +53,7 @@ namespace Refraction.Presentation.UI
             {
                 if (_texts[i] == null) continue;
 
-                Color color = _authored[i];
-
-                _texts[i].color = black
-                    ? new Color(1f - color.r, 1f - color.g, 1f - color.b, color.a)
-                    : color;
+                _texts[i].color = ColorInvert.Of(_authored[i], black);
             }
         }
     }

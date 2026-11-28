@@ -1,4 +1,5 @@
 ﻿using System;
+using Refraction.Foundation;
 using Refraction.Logic.Level;
 using UnityEngine;
 
@@ -165,7 +166,7 @@ namespace Refraction.Presentation.Level
             {
                 // 设计态起始色必须在这里抓：Apply 每换一次极性都要按它重算，不能拿翻转后的再翻
                 _particleColors[i] = _particles[i].main.startColor;
-                _particleColorsBlack[i] = Invert(_particleColors[i]);
+                _particleColorsBlack[i] = ColorInvert.Of(_particleColors[i]);
                 _particleFades[i] = bg == null || !_particles[i].transform.IsChildOf(bg);
             }
         }
@@ -198,7 +199,7 @@ namespace Refraction.Presentation.Level
 
             for (int i = 0; i < _sprites.Length; i++)
             {
-                Color c = black ? Invert(_spriteColors[i]) : _spriteColors[i];
+                Color c = ColorInvert.Of(_spriteColors[i], black);
                 c.a = _spriteColors[i].a * (_spriteFades[i] ? _fade : 1f);
 
                 _sprites[i].color = c;
@@ -273,39 +274,6 @@ namespace Refraction.Presentation.Level
                 default:
                     return g;
             }
-        }
-
-        private static Color Invert(Color c) => new(1f - c.r, 1f - c.g, 1f - c.b, c.a);
-
-        /// <summary>颜色随生命模块的彩键不参与翻转，只有白键渐变（纯 alpha 淡出）才是精确的</summary>
-        private static ParticleSystem.MinMaxGradient Invert(ParticleSystem.MinMaxGradient g)
-        {
-            switch (g.mode)
-            {
-                case ParticleSystemGradientMode.Color:
-                    return new ParticleSystem.MinMaxGradient(Invert(g.color));
-                case ParticleSystemGradientMode.TwoColors:
-                    return new ParticleSystem.MinMaxGradient(Invert(g.colorMin), Invert(g.colorMax));
-                case ParticleSystemGradientMode.Gradient:
-                    return new ParticleSystem.MinMaxGradient(Invert(g.gradient));
-                case ParticleSystemGradientMode.TwoGradients:
-                    return new ParticleSystem.MinMaxGradient(Invert(g.gradientMin), Invert(g.gradientMax));
-                default:
-                    return g;
-            }
-        }
-
-        private static Gradient Invert(Gradient source)
-        {
-            GradientColorKey[] keys = source.colorKeys;
-
-            for (int i = 0; i < keys.Length; i++) keys[i].color = Invert(keys[i].color);
-
-            Gradient inverted = new();
-            inverted.SetKeys(keys, source.alphaKeys);
-            inverted.mode = source.mode;
-
-            return inverted;
         }
     }
 }

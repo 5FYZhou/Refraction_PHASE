@@ -1,3 +1,4 @@
+using Refraction.Foundation;
 using UnityEngine;
 
 namespace Refraction.Presentation.Actor
@@ -23,14 +24,7 @@ namespace Refraction.Presentation.Actor
         /// <summary>初始色：黑世界按 255 - rgb 取反，alpha 不动</summary>
         public void Apply(bool black)
         {
-            for (int i = 0; i < _renderers.Length; i++)
-            {
-                Color c = _base[i];
-
-                _renderers[i].color = black
-                    ? new Color(1f - c.r, 1f - c.g, 1f - c.b, c.a)
-                    : c;
-            }
+            for (int i = 0; i < _renderers.Length; i++) _renderers[i].color = ColorInvert.Of(_base[i], black);
         }
     }
 }

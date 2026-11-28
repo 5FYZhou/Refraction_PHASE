@@ -1006,9 +1006,7 @@ namespace Refraction.Presentation.Effects
                     return;
                 }
 
-                _graphic.color = open
-                    ? new Color(1f - _authored.r, 1f - _authored.g, 1f - _authored.b, _authored.a)
-                    : _authored;
+                _graphic.color = ColorInvert.Of(_authored, open);
             }
 
             public void Dispose()

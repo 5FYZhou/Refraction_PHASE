@@ -441,15 +441,12 @@ namespace Refraction.Presentation.Actor
 
         private void ApplyParticleColors(bool invert)
         {
-            _moveDustColor = Tint(moveDustColor, invert);
-            _landColor = Tint(landColor, invert);
-            _savePointSparkColor = Tint(savePointSparkColor, invert);
-            _playerDieColor = Tint(playerDieColor, invert);
-            _worldReverseColor = Tint(worldReverseColor, invert);
+            _moveDustColor = ColorInvert.Of(moveDustColor, invert);
+            _landColor = ColorInvert.Of(landColor, invert);
+            _savePointSparkColor = ColorInvert.Of(savePointSparkColor, invert);
+            _playerDieColor = ColorInvert.Of(playerDieColor, invert);
+            _worldReverseColor = ColorInvert.Of(worldReverseColor, invert);
         }
-
-        private static Color Tint(Color color, bool invert) =>
-            invert ? new Color(1f - color.r, 1f - color.g, 1f - color.b, color.a) : color;
 
         private void BeginDeath()
         {
