@@ -69,6 +69,9 @@ namespace Refraction.Data
         /// <summary>Boss 咆哮</summary>
         BossRoar = 20,
 
+        /// <summary>Boss 死亡爆炸</summary>
+        BossExplode = 21,
+
         /// <summary>场景 BGM 1</summary>
         BgmScene1 = 101,
 
@@ -191,6 +194,7 @@ namespace Refraction.Data
             Make(AudioId.AfterimageDash, true, "残影冲刺"),
             Make(AudioId.WhiteAttackHit, true, "白攻击.命中"),
             Make(AudioId.BossRoar, false, "boss_roar"),
+            Make(AudioId.BossExplode, false, "boss死亡爆炸"),
             Make(AudioId.BgmScene1, false, "scene 1"),
             Make(AudioId.BgmScene2, false, "scene 2"),
             Make(AudioId.BgmScene3, false, "scene 3"),

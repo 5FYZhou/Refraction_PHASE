@@ -66,6 +66,8 @@ namespace Refraction.Presentation.UI
 
         public TransitionMask Transition { get; private set; }
 
+        public ScreenFlashMask Flash { get; private set; }
+
 
         private bool _warnedDuplicateEventSystem;
 
@@ -125,6 +127,8 @@ namespace Refraction.Presentation.UI
             uiEventSystem = GameObject.Instantiate(GameRoot.Instance.ResMgr.Load<GameObject>(ResPath.UIEventSystem)).GetComponent<EventSystem>();
             GameObject.DontDestroyOnLoad(uiEventSystem.gameObject);
 
+            // 闪白先建：两者同层，黑幕排在后面才压得住白
+            Flash = systemLayer != null ? ScreenFlashMask.Create(systemLayer) : null;
             Transition = systemLayer != null ? TransitionMask.Create(systemLayer) : null;
 
             EventBus<GameStateChanged>.Subscribe(OnGameStateChanged);
@@ -156,6 +160,7 @@ namespace Refraction.Presentation.UI
             uiCanvas = null;
             uiCamera = null;
             Transition = null;
+            Flash = null;
             bottomLayer = null;
             middleLayer = null;
             topLayer = null;
