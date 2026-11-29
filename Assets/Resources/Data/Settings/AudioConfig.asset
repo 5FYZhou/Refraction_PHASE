@@ -144,19 +144,19 @@ MonoBehaviour:
   - id: 101
     fileNames:
     - scene 1
-    volume: 0.5
+    volume: 0.2
     randomize: 0
     single: 0
   - id: 102
     fileNames:
     - scene 2
-    volume: 0.5
+    volume: 0
     randomize: 0
     single: 0
   - id: 103
     fileNames:
     - scene 3
-    volume: 0.4
+    volume: 0.25
     randomize: 0
     single: 0
   - id: 104
