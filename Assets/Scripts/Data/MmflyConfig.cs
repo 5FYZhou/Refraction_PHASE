@@ -183,5 +183,31 @@ namespace Refraction.Data
         [Tooltip("死亡演出的震屏时长（秒）：与死亡演出时长独立，0 表示不震。")]
         [Min(0f)]
         public float deathShakeTime = 0.6f;
+
+        [Header("死亡爆炸")]
+        [Tooltip("死亡演出开始后延迟多久起闪（秒）：0 = 演出第一帧就闪；死亡演出时长填 0 时从死亡那一帧算。")]
+        [Min(0f)]
+        public float flashDelay = 0.2f;
+
+        [Tooltip("闪白淡入时长（秒）：全透明 → 闪白色，0 = 直接到位。")]
+        [Min(0f)]
+        public float flashFadeIn = 0.05f;
+
+        [Tooltip("闪白淡入速度曲线：横轴 0~1 是淡入进度，纵轴 0~1 是不透明度占比；曲线为空按线性。")]
+        public AnimationCurve flashFadeInCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+
+        [Tooltip("闪白保持时长（秒）：这段时间整屏停在闪白色。")]
+        [Min(0f)]
+        public float flashHold = 0.06f;
+
+        [Tooltip("闪白淡出时长（秒）：闪白色 → 全透明。")]
+        [Min(0f)]
+        public float flashFadeOut = 0.35f;
+
+        [Tooltip("闪白淡出速度曲线：同上，曲线为空按线性。")]
+        public AnimationCurve flashFadeOutCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+
+        [Tooltip("闪白颜色，默认纯白；本身的不透明度会与淡入淡出相乘。")]
+        public Color flashColor = Color.white;
     }
 }

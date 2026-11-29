@@ -6,6 +6,7 @@ using Refraction.Logic.Combat;
 using Refraction.Logic.Events;
 using Refraction.Presentation.Combat;
 using Refraction.Presentation.Effects;
+using Refraction.Presentation.UI;
 using UnityEngine;
 
 namespace Refraction.Presentation.Actor
@@ -127,6 +128,7 @@ namespace Refraction.Presentation.Actor
         private bool _awaitingIntro;
         private bool _phase2Played;
         private bool _phase2BgmPending;
+        private float _explodeAt = -1f;
 
         private GameRoot Root { get; set; }
 
@@ -273,6 +275,13 @@ namespace Refraction.Presentation.Actor
         {
             if (!_built || !gameObject.activeSelf) return;
 
+            if (_explodeAt >= 0f && Time.unscaledTime >= _explodeAt)
+            {
+                _explodeAt = -1f;
+
+                Root?.Audio?.EnqueueSfx(AudioId.BossExplode);
+            }
+
             if (_performLeft > 0f)
             {
                 TickPerform(deltaTime);
@@ -406,8 +415,12 @@ namespace Refraction.Presentation.Actor
         {
             _dead = true;
 
-            Root?.Audio?.StopBgm();
             Root?.Audio?.EnqueueSfx(AudioId.EnemyDeath);
+
+            PlayDeathFlash();
+            ScheduleExplosion();
+
+            Root?.Audio?.StopBgm();
             _minions?.Clear();
 
             // 蓄力粒子挂在特效根下、不跟本体显隐：死亡演出期间 TickBody 不再跑，不在这里收就会一直喷
@@ -423,6 +436,33 @@ namespace Refraction.Presentation.Actor
             }
 
             Hide();
+        }
+
+        /// <summary>死亡爆炸闪白：参数全在 MmflyConfig 里，延迟从演出起手那一帧算</summary>
+        private void PlayDeathFlash()
+        {
+            Root?.UIMgr?.Flash?.Play(new ScreenFlashMask.FlashParams
+            {
+                delay = config.flashDelay,
+                fadeIn = config.flashFadeIn,
+                fadeInCurve = config.flashFadeInCurve,
+                hold = config.flashHold,
+                fadeOut = config.flashFadeOut,
+                fadeOutCurve = config.flashFadeOutCurve,
+                color = config.flashColor,
+            });
+        }
+
+        private void ScheduleExplosion()
+        {
+            if (config.flashDelay <= 0f || config.deathTime <= 0f)
+            {
+                Root?.Audio?.EnqueueSfx(AudioId.BossExplode);
+
+                return;
+            }
+
+            _explodeAt = Time.unscaledTime + config.flashDelay;
         }
 
         /// <summary>演出期间关碰撞与执行器：玩家打不到、Boss 也不动，计时走完再决定收场还是开打</summary>
@@ -485,6 +525,7 @@ namespace Refraction.Presentation.Actor
             _performLeft = 0f;
             _awaitingIntro = false;
             _phase2BgmPending = false;
+            _explodeAt = -1f;
 
             Root?.Effects?.StopBossRoar();
             Root?.Effects?.StopBossDie();
@@ -502,6 +543,7 @@ namespace Refraction.Presentation.Actor
             _awaitingIntro = false;
             _phase2Played = false;
             _phase2BgmPending = false;
+            _explodeAt = -1f;
 
             Root?.Effects?.StopBossRoar();
             Root?.Effects?.StopBossDie();
