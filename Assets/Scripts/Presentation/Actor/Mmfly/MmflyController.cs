@@ -250,6 +250,8 @@ namespace Refraction.Presentation.Actor
             ShakeCamera(config.phase2ShakeIntensity, config.phase2ShakeTime);
             Root?.Combat?.LockMeetBoss(config.phase2IntroTime);
 
+            Root?.Audio?.StopBgm();
+
             _phase2BgmPending = true;
 
             BeginPerform(config.phase2IntroTime);
@@ -404,6 +406,7 @@ namespace Refraction.Presentation.Actor
         {
             _dead = true;
 
+            Root?.Audio?.StopBgm();
             Root?.Audio?.EnqueueSfx(AudioId.EnemyDeath);
             _minions?.Clear();
 
