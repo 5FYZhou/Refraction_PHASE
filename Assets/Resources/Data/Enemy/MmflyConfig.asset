@@ -67,7 +67,7 @@ MonoBehaviour:
   phase2ShakeTime: 0.8
   deathShakeIntensity: 1.2
   deathShakeTime: 1.5
-  flashDelay: 0.5
+  flashDelay: 2
   flashFadeIn: 0.05
   flashFadeInCurve:
     serializedVersion: 2
@@ -93,7 +93,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  flashHold: 1
+  flashHold: 1.5
   flashFadeOut: 0.35
   flashFadeOutCurve:
     serializedVersion: 2

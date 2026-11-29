@@ -4399,7 +4399,6 @@ GameObject:
   serializedVersion: 7
   m_Component:
   - component: {fileID: 805144617}
-  - component: {fileID: 805144618}
   m_Layer: 0
   m_HasEditorInfo: 1
   m_Name: Doors
@@ -4425,18 +4424,6 @@ Transform:
   - {fileID: 1479356742}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &805144618
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 805144616}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 76b4c1bd21283174380f093dd1bb20e7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1001 &841907116
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7684,7 +7671,7 @@ Transform:
   m_GameObject: {fileID: 1466504234}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000008033914, y: -0.000000051134474, z: -4.1080996e-15, w: 1}
-  m_LocalPosition: {x: -216.0411, y: 110.02008, z: -10}
+  m_LocalPosition: {x: -217.8, y: 110.02, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
