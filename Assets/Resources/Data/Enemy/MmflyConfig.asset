@@ -62,5 +62,8 @@ MonoBehaviour:
   introShakeIntensity: 0.8
   introShakeTime: 1.5
   deathTime: 3.5
+  phase2IntroTime: 3.2
+  phase2ShakeIntensity: 1
+  phase2ShakeTime: 0.8
   deathShakeIntensity: 1.2
   deathShakeTime: 1.5
