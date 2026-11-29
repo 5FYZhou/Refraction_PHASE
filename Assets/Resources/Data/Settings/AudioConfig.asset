@@ -138,7 +138,7 @@ MonoBehaviour:
   - id: 20
     fileNames:
     - boss_roar
-    volume: 0.5
+    volume: 0.7
     randomize: 0
     single: 0
   - id: 101
@@ -156,19 +156,19 @@ MonoBehaviour:
   - id: 103
     fileNames:
     - scene 3
-    volume: 0.5
+    volume: 0.4
     randomize: 0
     single: 0
   - id: 104
     fileNames:
     - boss fight 1
-    volume: 0.5
+    volume: 0.9
     randomize: 0
     single: 0
   - id: 105
     fileNames:
     - boss fight 2
-    volume: 0.5
+    volume: 1
     randomize: 0
     single: 0
   - id: 106
