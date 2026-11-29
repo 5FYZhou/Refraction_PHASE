@@ -282,6 +282,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Mantis
       objectReference: {fileID: 0}
+    - target: {fileID: 8808637644688469431, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9248,6 +9252,7 @@ SceneRoots:
   - {fileID: 1313775040}
   - {fileID: 1442008771}
   - {fileID: 1543884467}
+  - {fileID: 245692573}
   - {fileID: 1699465918}
   - {fileID: 1839230969}
   - {fileID: 1056535084}
@@ -9255,4 +9260,3 @@ SceneRoots:
   - {fileID: 1852390488}
   - {fileID: 1565844176}
   - {fileID: 604768150}
-  - {fileID: 245692573}

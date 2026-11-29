@@ -1,4 +1,5 @@
 ﻿using Refraction.Data;
+using Refraction.Foundation;
 using Refraction.Logic.Combat;
 using Refraction.Presentation.Actor;
 using Refraction.Presentation.Effects;
@@ -46,6 +47,11 @@ namespace Refraction.Presentation.Combat
         private bool _trailPending;
         private int _trailFrame;
         private TrailRenderer[] _trails;
+        private SpriteRenderer[] _sprites;
+        private Color[] _spriteColors;
+        private Gradient[] _trailGradients;
+        private Gradient[] _trailGradientsInverted;
+        private bool _inverted;
 
         public Vector2 Position => _rb != null ? _rb.position : (Vector2)transform.position;
 
@@ -220,24 +226,63 @@ namespace Refraction.Presentation.Combat
 
             _system.Redirect(_id, dir, speed, rebind.TransferSpeed);
 
+            ToggleInvert();
+
             return true;
         }
 
         public void ResetTrail() => HoldTrail();
 
-        private void Awake()
-        {
-            _trails = GetComponentsInChildren<TrailRenderer>(true);
-        }
+        private void Awake() => CacheLook();
 
         private void OnEnable() => HoldTrail();
+
+        private void CacheLook()
+        {
+            if (_trails == null)
+            {
+                _trails = GetComponentsInChildren<TrailRenderer>(true);
+                _trailGradients = new Gradient[_trails.Length];
+                _trailGradientsInverted = new Gradient[_trails.Length];
+
+                for (int i = 0; i < _trails.Length; i++)
+                {
+                    _trailGradients[i] = _trails[i].colorGradient;
+                    _trailGradientsInverted[i] = ColorInvert.Of(_trailGradients[i]);
+                }
+            }
+
+            if (_sprites != null) return;
+
+            _sprites = GetComponentsInChildren<SpriteRenderer>(true);
+            _spriteColors = new Color[_sprites.Length];
+
+            for (int i = 0; i < _sprites.Length; i++) _spriteColors[i] = _sprites[i].color;
+        }
+
+        private void ToggleInvert()
+        {
+            CacheLook();
+
+            _inverted = !_inverted;
+
+            ApplyLook();
+        }
+
+        private void ApplyLook()
+        {
+            for (int i = 0; i < _sprites.Length; i++) _sprites[i].color = ColorInvert.Of(_spriteColors[i], _inverted);
+
+            for (int i = 0; i < _trails.Length; i++)
+                _trails[i].colorGradient = _inverted ? _trailGradientsInverted[i] : _trailGradients[i];
+        }
 
         private void HoldTrail()
         {
             _trailPending = true;
             _trailFrame = Time.frameCount;
 
-            if (_trails == null) _trails = GetComponentsInChildren<TrailRenderer>(true);
+            CacheLook();
 
             for (int i = 0; i < _trails.Length; i++)
             {
@@ -268,6 +313,12 @@ namespace Refraction.Presentation.Combat
         public void Reset()
         {
             ResetTrail();
+
+            CacheLook();
+
+            _inverted = false;
+
+            ApplyLook();
 
             _home?.Unregister(this);
 
@@ -312,7 +363,7 @@ namespace Refraction.Presentation.Combat
 
             if (effects == null) return;
 
-            effects.PlayHitSpark(Position, SparkDirection(other), particleColor);
+            effects.PlayHitSpark(Position, SparkDirection(other), ColorInvert.Of(particleColor, _inverted));
         }
 
         // 取外法线，不跟弹道走
