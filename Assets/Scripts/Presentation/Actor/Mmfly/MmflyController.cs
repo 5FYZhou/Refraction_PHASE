@@ -126,6 +126,7 @@ namespace Refraction.Presentation.Actor
         private float _performLeft;
         private bool _awaitingIntro;
         private bool _phase2Played;
+        private bool _phase2BgmPending;
 
         private GameRoot Root { get; set; }
 
@@ -233,6 +234,25 @@ namespace Refraction.Presentation.Actor
             ShakeCamera(config.introShakeIntensity, config.introShakeTime);
 
             BeginPerform(config.introTime);
+        }
+
+        /// <summary>二阶段演出：Boss 与小怪一起停、玩家锁输入；时长独立于出场，0 表示不演直接接着打</summary>
+        private void BeginPhase2Intro()
+        {
+            Root?.Audio?.EnqueueSfx(AudioId.BossRoar);
+
+            if (config.phase2IntroTime <= 0f)
+            {
+                Root?.Audio?.EnqueueBgm(AudioId.BgmBoss1Phase2, false);
+                return;
+            }
+
+            ShakeCamera(config.phase2ShakeIntensity, config.phase2ShakeTime);
+            Root?.Combat?.LockMeetBoss(config.phase2IntroTime);
+
+            _phase2BgmPending = true;
+
+            BeginPerform(config.phase2IntroTime);
         }
 
         /// <summary>全向震屏：Omni 只吃 impulse 的模长，方向给谁都一样</summary>
@@ -347,6 +367,8 @@ namespace Refraction.Presentation.Actor
                 blackForm,
                 config.maxHealth);
 
+            SetBodyEnabled(false);
+
             _built = true;
         }
 
@@ -363,9 +385,7 @@ namespace Refraction.Presentation.Actor
             {
                 _phase2Played = true;
 
-                Root?.Audio?.EnqueueBgm(AudioId.BgmBoss1Phase2, false);
-
-                BeginIntro();
+                BeginPhase2Intro();
             }
 
             TickAimLock();
@@ -408,6 +428,7 @@ namespace Refraction.Presentation.Actor
             _performLeft = time;
 
             SetBodyEnabled(false);
+            _minions?.SetFrozen(true);
             Root?.Effects?.PlayBossRoar(RoarCenter(), time);
         }
 
@@ -425,7 +446,15 @@ namespace Refraction.Presentation.Actor
                 return;
             }
 
+            _minions?.SetFrozen(false);
             SetBodyEnabled(true);
+
+            if (_phase2BgmPending)
+            {
+                _phase2BgmPending = false;
+
+                Root?.Audio?.EnqueueBgm(AudioId.BgmBoss1Phase2, false);
+            }
         }
 
         private void SetBodyEnabled(bool on)
@@ -452,6 +481,7 @@ namespace Refraction.Presentation.Actor
         {
             _performLeft = 0f;
             _awaitingIntro = false;
+            _phase2BgmPending = false;
 
             Root?.Effects?.StopBossRoar();
             Root?.Effects?.StopBossDie();
@@ -468,6 +498,7 @@ namespace Refraction.Presentation.Actor
             _performLeft = 0f;
             _awaitingIntro = false;
             _phase2Played = false;
+            _phase2BgmPending = false;
 
             Root?.Effects?.StopBossRoar();
             Root?.Effects?.StopBossDie();

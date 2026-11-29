@@ -16,8 +16,10 @@ namespace Refraction.Presentation.Actor
 
         private bool _attached;
         private bool _dead;
+        private bool _frozen;
         private EnemySpawnState _spawn;
         private string _key;
+        private MoveMotor _motor;
 
         public EnemySpawnState SpawnState => _spawn;
 
@@ -36,6 +38,7 @@ namespace Refraction.Presentation.Actor
         private void Start()
         {
             Root = GameRoot.Instance;
+            _motor = GetComponent<MoveMotor>();
 
             Assemble();
 
@@ -66,7 +69,7 @@ namespace Refraction.Presentation.Actor
 
         public void ManagedTick(float deltaTime)
         {
-            if (!_attached || _dead) return;
+            if (!_attached || _dead || _frozen) return;
 
             OnTick(deltaTime);
 
@@ -80,6 +83,16 @@ namespace Refraction.Presentation.Actor
             }
         }
 
+        /// <summary>冻结期间整帧不驱动，并把残余速度抹掉：逻辑停跑后没人再 Commit</summary>
+        public void SetFrozen(bool frozen)
+        {
+            if (_frozen == frozen) return;
+
+            _frozen = frozen;
+
+            _motor?.SetMotorEnabled(!frozen);
+        }
+
         public void Recycle()
         {
             OnRecycle();
@@ -90,6 +103,8 @@ namespace Refraction.Presentation.Actor
         public void ResetToSpawn()
         {
             if (!_attached) return;
+
+            SetFrozen(false);
 
             // 先关：搬位置时不补 Exit；末尾重开：对当前重叠补发 Enter
             gameObject.SetActive(false);
