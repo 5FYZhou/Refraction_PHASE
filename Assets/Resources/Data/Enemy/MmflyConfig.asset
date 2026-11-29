@@ -46,7 +46,7 @@ MonoBehaviour:
   spreadAngle: 12
   waveInterval: 0.15
   bulletSpeed: 10
-  bulletDamage: 1
+  bulletDamage: 5
   bulletKnockback: 6
   summonCooldown: 12
   summonWindupTime: 1
@@ -58,7 +58,9 @@ MonoBehaviour:
   contactDamage: 1
   contactInterval: 1
   contactKnockback: 12
-  introTime: 1.2
+  introTime: 3.2
   introShakeIntensity: 0.8
-  introShakeTime: 1.2
-  deathTime: 1.5
+  introShakeTime: 1.5
+  deathTime: 3.5
+  deathShakeIntensity: 1.2
+  deathShakeTime: 1.5
