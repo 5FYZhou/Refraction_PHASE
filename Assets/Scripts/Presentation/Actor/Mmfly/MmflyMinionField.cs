@@ -93,6 +93,17 @@ namespace Refraction.Presentation.Actor
             }
         }
 
+        /// <summary>演出期间冻住场上小怪：Boss 停多久它们就停多久，免得演出里被围死</summary>
+        public void SetFrozen(bool frozen)
+        {
+            for (int i = 0; i < _alive.Count; i++)
+            {
+                ManagedEnemyController minion = _alive[i];
+
+                if (minion != null) minion.SetFrozen(frozen);
+            }
+        }
+
         /// <summary>清场：Destroy 延迟到帧末，不会改到 EnemyMgr 正在遍历的那份列表</summary>
         public void Clear()
         {

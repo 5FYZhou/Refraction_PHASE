@@ -164,6 +164,18 @@ namespace Refraction.Data
         [Min(0f)]
         public float deathTime = 1.5f;
 
+        [Tooltip("二阶段演出时长（秒）：跌破血量阈值时再演一次，期间 Boss 与小怪都停、玩家锁输入；0 = 不演。")]
+        [Min(0f)]
+        public float phase2IntroTime = 1.2f;
+
+        [Tooltip("二阶段演出的震屏强度（倍率，1 = Cinemachine 标准冲量）：全向晃，0 表示不震。")]
+        [Min(0f)]
+        public float phase2ShakeIntensity = 0.8f;
+
+        [Tooltip("二阶段演出的震屏时长（秒）：与演出时长独立，0 表示不震。")]
+        [Min(0f)]
+        public float phase2ShakeTime = 0.5f;
+
         [Tooltip("死亡演出的震屏强度（倍率，1 = Cinemachine 标准冲量）：全向晃，0 表示不震。")]
         [Min(0f)]
         public float deathShakeIntensity = 0.9f;

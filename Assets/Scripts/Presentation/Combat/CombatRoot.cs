@@ -95,6 +95,20 @@ namespace Refraction.Presentation.Combat
 
         public void BindBossBook(BossBook bosses) => _bossBook = bosses;
 
+        public void LockMeetBoss(float introTime)
+        {
+            if (introTime <= 0f)
+            {
+                _meetBossUntil = -1f;
+                playerController.SetMeetBoss(false);
+                return;
+            }
+
+            _meetBossUntil = Time.fixedTime + introTime;
+
+            playerController.SetMeetBoss(true);
+        }
+
         public void Attach()
         {
             _root ??= GameRoot.Instance;
@@ -297,20 +311,6 @@ namespace Refraction.Presentation.Combat
             _meetBossUntil = -1f;
 
             playerController.SetMeetBoss(false);
-        }
-
-        private void LockMeetBoss(float introTime)
-        {
-            if (introTime <= 0f)
-            {
-                _meetBossUntil = -1f;
-                playerController.SetMeetBoss(false);
-                return;
-            }
-
-            _meetBossUntil = Time.fixedTime + introTime;
-
-            playerController.SetMeetBoss(true);
         }
 
         private bool BeginBossFight(IBossRoom room)

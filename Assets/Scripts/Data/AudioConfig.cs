@@ -205,7 +205,7 @@ namespace Refraction.Data
         {
             id = id,
             fileNames = fileNames,
-            volume = 1f,
+            volume = 0.5f,
             randomize = randomize,
         };
 
@@ -213,7 +213,7 @@ namespace Refraction.Data
         {
             id = id,
             fileNames = fileNames,
-            volume = 1f,
+            volume = 0.5f,
             single = true,
         };
     }

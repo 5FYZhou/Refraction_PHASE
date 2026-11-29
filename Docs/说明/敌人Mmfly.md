@@ -181,14 +181,18 @@
 | 出场震屏 | `MmflyConfig.introShakeIntensity` / `introShakeTime` | 开演当帧发 `RequestCameraShake`（`CameraShakeMode.Omni`），时长与演出时长各自独立 |
 | 死亡时长 | `MmflyConfig.deathTime`（`IManagedBoss.DeathTime`） | 演完才消失；战斗根也等这么久再开门 |
 | 死亡震屏 | `MmflyConfig.deathShakeIntensity` / `deathShakeTime` | 与出场震屏同一套 `ShakeCamera`（Omni），在 `Die()` 起演时发；`deathTime = 0` 就没有死亡演出，也就不震 |
+| 二阶段演出 | `MmflyConfig.phase2IntroTime` | 跌破血量阈值时再演一次：Boss 与小怪都停、玩家锁输入；0 = 不演 |
+| 二阶段震屏 | `MmflyConfig.phase2ShakeIntensity` / `phase2ShakeTime` | 与出场 / 死亡各一组，互不影响；0 表示不震 |
 | 演出粒子 | 控制器 `performanceEffectPrefab`，留空退回 `Resources/Effects/BossRoar` | 在 `Top` 与 `Bottom` 的中点播放，寿命 = 演出时长 |
 
 - **开关拆成两步**：`Active(bool on)` 只管显形 / 收起（显形时碰撞与执行器是关着的），`PlayIntro()` 才开始演出。
+  装配（`Assemble` 末尾）就把碰撞与 `MoveMotor` 关掉，所以场景里处于激活态的 Boss 在开战前也是一具不会动、打不动的桩。
   一次战斗只开演一次：`_awaitingIntro` 放下后同场再调只会空转，重打的第二场由 `Active(true)` 重新立起。
   战斗根在玩家进房时 `Active(true)`、走进 `FightTrigger` 时才 `PlayIntro()`，所以"显形到开演"这段本来就打不动、也不追人。
 - **二阶段再演一次**：`MmflyLogic.Phase2` 由血量比例算出来，控制器在 `TickBody` 里用 `_phase2Played` 闩住"刚跌破阈值那一帧"，
-  直接调同一个 `BeginIntro()`——同样的震屏、BossRoar 粒子与 `introTime` 计时，演完再接着打；`ResetBody` 会清掉这个闩。
-  **二阶段这段不锁玩家**（`meetBoss` 只有出场那一次由战斗根置真），玩家在演出期间照样能跑能打。
+  调 `BeginPhase2Intro()`：震屏走 `phase2ShakeIntensity` / `phase2ShakeTime`、`BossRoar` 粒子、`phase2IntroTime` 计时，同时 `LockMeetBoss` 锁玩家。
+  **演出期间小怪一起冻住**（`MmflyMinionField.SetFrozen` → 壳的 `ManagedEnemyController.SetFrozen`：整帧不驱动 + 抹掉速度），
+  玩家那边只是不接输入、物理帧照常跑。`ResetBody` 会清掉这个闩。
   血量那一击如果直接打死（`IsAlive` 为假）不放这段，交给死亡演出。
 - 演出期间 `SetBodyEnabled(false)`：Boss 身上所有 `Collider2D` 关掉 + `MoveMotor.SetMotorEnabled(false)`。
   碰撞关掉才是"打不到、也看不见玩家"的唯一实现点，别只停 AI。
@@ -197,8 +201,7 @@
 - 死亡演出期间 `IsDead` 已经是 true，但 Boss 还没消失——战斗根靠 `DeathTime` 等它演完再开门，
   所以**不要**在 `IsDead` 那一帧就 `Active(false)`，会当场把演出掐掉。
 - 粒子不挂在 Boss 下面：根节点 `localScale.x` 翻号会把粒子镜像。`Hide()` / 重打复位时会主动销毁它。
-- 玩家侧：只有**出场**锁玩家——战斗根在 `BeginBossIntro`（玩家走进 `FightTrigger`）里 `LockMeetBoss(boss.IntroTime)`，到点再关（`ReleaseMeetBoss`）。
-  Boss 自己不管锁人，`BeginIntro()` 只负责震屏与粒子。`PlayerLogic.MeetBoss` 为真时
-  第一次进入会 `CancelCharge` + `Conditions.ClearHurt` + 攻击 / 姿态 / 移动三组各自回默认态，
+- 玩家侧：出场由战斗根在 `BeginBossIntro`（玩家走进 `FightTrigger`）里 `LockMeetBoss(boss.IntroTime)`；二阶段由 Boss 自己在 `BeginPhase2Intro` 里按 `phase2IntroTime` 锁一次。都到点再关（`ReleaseMeetBoss`）。
+  锁的只是输入：`PlayerLogic.MeetBoss` 为真时第一次进入会 `CancelCharge` + `Conditions.ClearHurt` + 攻击 / 姿态 / 移动三组各自回默认态，
   之后每帧喂一份空 `InputSnapshot` 继续跑状态机（重力、落地判定照常），所以表现是"站着不动、按什么都不理"。
 
