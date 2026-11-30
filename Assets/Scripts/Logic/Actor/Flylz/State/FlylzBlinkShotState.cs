@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Refraction.Logic.Actor
 {
     /// <summary>白 · 闪现射击：每次「随机闪现 → 原地前摇 → 锁定玩家打一发 → 原地后摇」，次数之间不留空档</summary>
-    /// <remarks>闪现用 SpawnAt 直接改位置，落点不做墙体校验：半径按场地留小一点更稳</remarks>
+    /// <remarks>闪现用 SpawnAt 直接改位置：落点只夹进开战时的探测盒，不做墙体校验，半径按场地留小一点更稳</remarks>
     public sealed class FlylzBlinkShotState : BaseState<FlylzStateTag, LogicContext>
     {
         private readonly FlylzLogic _owner;

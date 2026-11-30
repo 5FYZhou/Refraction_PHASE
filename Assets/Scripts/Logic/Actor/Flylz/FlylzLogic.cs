@@ -24,6 +24,7 @@ namespace Refraction.Logic.Actor
         private readonly Cooldown _reboundCooldown = new();
         private readonly System.Random _rng = new();
         private readonly Vector2 _muzzle;
+        private readonly IBlinkArea _blinkArea;
 
         private EnemyTargetInfo _target;
         private IMinionHost _minions;
@@ -37,12 +38,14 @@ namespace Refraction.Logic.Actor
             bool black = false,
             bool aiEnabled = true,
             in FlylzRange range = default,
-            Vector2 muzzle = default)
+            Vector2 muzzle = default,
+            IBlinkArea blinkArea = null)
             : base(motor, config, hurtView, aiEnabled, black)
         {
             _config = config;
             _range = range;
             _muzzle = muzzle;
+            _blinkArea = blinkArea;
             _moveGroup = new FlylzMoveGroup(this, motor, config);
         }
 
@@ -200,13 +203,15 @@ namespace Refraction.Logic.Actor
             return Vector2.Dot(dir, TargetPos - pos) > 0f ? -dir : dir;
         }
 
-        /// <summary>闪现落点：以自身为圆心的圆面内均匀取点（半径开根号才不往圆心堆）</summary>
+        /// <summary>闪现落点：以自身为圆心的圆面内均匀取点（半径开根号才不往圆心堆），最后夹进战斗区域</summary>
         public Vector2 RollBlinkPoint(Vector2 pos)
         {
             float angle = (float)_rng.NextDouble() * Mathf.PI * 2f;
             float radius = _config.blinkRadius * Mathf.Sqrt((float)_rng.NextDouble());
 
-            return pos + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            Vector2 point = pos + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+
+            return _blinkArea != null ? _blinkArea.Clamp(point) : point;
         }
 
         /// <summary>扇形里的随机方向：中线左右各半个张角内均匀取</summary>

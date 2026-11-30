@@ -1005,6 +1005,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2241937939540931395, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
+      propertyPath: blinkAreaSize.x
+      value: 26.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2241937939540931395, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
+      propertyPath: blinkAreaSize.y
+      value: 10.08
+      objectReference: {fileID: 0}
     - target: {fileID: 6580779660606322851, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.9287121

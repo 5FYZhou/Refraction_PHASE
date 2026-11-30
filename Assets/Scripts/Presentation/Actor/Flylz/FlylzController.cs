@@ -110,6 +110,15 @@ namespace Refraction.Presentation.Actor
         [SerializeField]
         private float minionClearance = 0.5f;
 
+        [Header("闪现范围")]
+        [Tooltip("闪现可用区间的中心相对出生位置的偏移（单位）：装配时折算成世界坐标，之后不跟 Boss 走。")]
+        [SerializeField]
+        private Vector2 blinkAreaOffset = Vector2.zero;
+
+        [Tooltip("闪现可用区间的尺寸（单位，宽×高）：0 或负数表示不限制；落点仍会按身体半径内缩。")]
+        [SerializeField]
+        private Vector2 blinkAreaSize = new(14f, 9f);
+
         private const string ReboundChildName = "ReboundCollider";
         private const string AttackChildName = "AttackBox";
         private const string ViewChildName = "View";
@@ -138,6 +147,8 @@ namespace Refraction.Presentation.Actor
         private GameRoot Root { get; set; }
 
         private FlylzLogic _logic;
+        private BlinkArea _blinkArea;
+        private Rect _blinkRect;
         private MmflyMinionField _minions;
         private BulletLauncher _bullets;
 
@@ -341,7 +352,17 @@ namespace Refraction.Presentation.Actor
 
             _hurtFlash = new(Root.Effects, transform, config.flashTime);
 
-            _logic = new FlylzLogic(moveMotor, config, _hurtFlash, blackForm, true, RangeOf(), bulletMuzzle);
+            _blinkArea = BuildBlinkArea();
+
+            _logic = new FlylzLogic(
+                moveMotor,
+                config,
+                _hurtFlash,
+                blackForm,
+                true,
+                RangeOf(),
+                bulletMuzzle,
+                _blinkArea);
 
             _minions = new MmflyMinionField(
                 transform,
@@ -513,7 +534,7 @@ namespace Refraction.Presentation.Actor
             _logic?.Dispose();
             _minions?.Clear();
 
-            _logic = new FlylzLogic(moveMotor, config, _hurtFlash, _spawn.InitialBlack, true, RangeOf(), bulletMuzzle);
+            _logic = new FlylzLogic(moveMotor, config, _hurtFlash, _spawn.InitialBlack, true, RangeOf(), bulletMuzzle, _blinkArea);
             _logic.SetHealth(_spawn.InitialHealth);
 
             _minions = new MmflyMinionField(
@@ -551,6 +572,16 @@ namespace Refraction.Presentation.Actor
 
         /// <summary>Scene 里画的那几个圈与逻辑判定共用同一份值，改一处两边一起变</summary>
         private FlylzRange RangeOf() => new(dashRange, slashRange, fanRange, blinkRange, summonRange, summonRadius, idealDistance);
+
+        /// <summary>闪现区间：装配时把出生点 + 偏移 + 尺寸折算成世界矩形，之后不再跟 Boss 走</summary>
+        private BlinkArea BuildBlinkArea()
+        {
+            Vector2 center = (Vector2)transform.position + blinkAreaOffset;
+
+            _blinkRect = new Rect(center - blinkAreaSize * 0.5f, blinkAreaSize);
+
+            return new BlinkArea(_blinkRect, moveMotor.BodyHeight * 0.5f);
+        }
 
         private void ResetView()
         {
@@ -758,6 +789,13 @@ namespace Refraction.Presentation.Actor
 
             Gizmos.color = new Color(1f, 0.9f, 0.3f, 0.8f);
             Gizmos.DrawWireSphere(transform.position, summonRadius);
+
+            Rect area = _built
+                ? _blinkRect
+                : new Rect((Vector2)transform.position + blinkAreaOffset - blinkAreaSize * 0.5f, blinkAreaSize);
+
+            Gizmos.color = new Color(0.35f, 1f, 0.65f, 0.85f);
+            Gizmos.DrawWireCube(area.center, area.size);
         }
 #endif
     }

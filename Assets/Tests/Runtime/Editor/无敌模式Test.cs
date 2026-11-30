@@ -9,18 +9,20 @@ using UnityEngine;
 
 namespace Refraction.Tests
 {
-    /// <summary>调试无敌只抹伤害值：血量不动，但这一下仍算结算（返回值给 true）</summary>
+    /// <summary>调试无敌整下吞掉：血量不动、不播受击表现，但仍返回 true 记入间隔门禁</summary>
     public sealed class 无敌模式Test
     {
         private PlayerConfig _config;
         private PlayerLogic _logic;
+        private 记录受击 _hurt;
 
         [SetUp]
         public void 建立玩家()
         {
             _config = ScriptableObject.CreateInstance<PlayerConfig>();
+            _hurt = new();
 
-            _logic = new PlayerLogic(new 静止的电机(), _config, new InputBuffer(0f, 60), null, null);
+            _logic = new PlayerLogic(new 静止的电机(), _config, new InputBuffer(0f, 60), null, _hurt);
         }
 
         [TearDown]
@@ -41,6 +43,17 @@ namespace Refraction.Tests
             Assert.IsTrue(_logic.Invincible, "Y 键翻转后标志要亮");
             Assert.IsTrue(landed, "无敌时仍返回 true，攻击方的间隔门禁靠它记这一下");
             Assert.AreEqual(before, _logic.CurHealth, "血量一点都不能掉");
+        }
+
+        [Test]
+        public void 无敌时受击不播任何表现()
+        {
+            _logic.ToggleInvincible();
+
+            Assert.IsTrue(_logic.TakeDamage(伤害(4f)), "照样算结算");
+
+            Assert.AreEqual(0, _hurt.Hits, "无敌时不闪白、不放受击音");
+            Assert.IsFalse(_logic.IsHurt, "也不进受击态");
         }
 
         [Test]
@@ -79,6 +92,13 @@ namespace Refraction.Tests
 
         private static Damage 伤害(float amount)
             => new(amount, DamageSource.Contact, Vector2.left, 6f);
+
+        private sealed class 记录受击 : IHurtView
+        {
+            public int Hits;
+
+            public void OnHurt(int damage) => Hits++;
+        }
 
         private sealed class 静止的电机 : IMoveMotor
         {

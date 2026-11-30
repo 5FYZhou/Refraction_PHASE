@@ -2033,6 +2033,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   minionClearance: 0.5
+  blinkAreaOffset: {x: 0, y: 0}
+  blinkAreaSize: {x: 26.3, y: 10.08}
 --- !u!114 &7864735263347874717
 MonoBehaviour:
   m_ObjectHideFlags: 0
