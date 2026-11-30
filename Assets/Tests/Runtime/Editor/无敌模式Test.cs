@@ -22,7 +22,7 @@ namespace Refraction.Tests
             _config = ScriptableObject.CreateInstance<PlayerConfig>();
             _hurt = new();
 
-            _logic = new PlayerLogic(new 静止的电机(), _config, new InputBuffer(0f, 60), null, _hurt);
+            _logic = new PlayerLogic(new 静止的电机(), _config, new InputBuffer(0f, 60), new PlayerDeps(), _hurt);
         }
 
         [TearDown]

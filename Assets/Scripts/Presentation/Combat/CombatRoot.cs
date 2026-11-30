@@ -60,6 +60,8 @@ namespace Refraction.Presentation.Combat
 
         private void OnDestroy()
         {
+            if (playerController != null) playerController.Deps.Clear();
+
             DisposePools();
 
             if (_bulletField != null) Destroy(_bulletField.gameObject);
@@ -137,7 +139,7 @@ namespace Refraction.Presentation.Combat
             PlayerConfig config = playerController.Config;
 
             _afterimages = new AfterimageLogic(config);
-            playerController.BindAfterimageSpawner(_afterimages);
+            playerController.Deps.Afterimages = _afterimages;
 
             AttachBullets();
 
@@ -491,10 +493,8 @@ namespace Refraction.Presentation.Combat
                 ? playerController.BulletPrefab
                 : Resources.Load<GameObject>(ResPath.BulletPrefab);
 
-            BulletLauncher launcher = CreateLauncher(prefab, playerController.transform, BulletFaction.Player,
+            playerController.Deps.Launcher = CreateLauncher(prefab, playerController.transform, BulletFaction.Player,
                 playerController.HitSink);
-
-            playerController.BindBulletLauncher(launcher);
         }
 
         private void SpawnBullets()

@@ -35,7 +35,7 @@ namespace Refraction.Tests
 
             FakeMotor motor = new();
             _posture = new PostureGroup(_config, motor);
-            _group = new AttackGroup(_config, motor, null, _posture, null, null, () => _black);
+            _group = new AttackGroup(_config, motor, new PlayerDeps(), _posture, null, null, () => _black);
 
             _black = true;
         }

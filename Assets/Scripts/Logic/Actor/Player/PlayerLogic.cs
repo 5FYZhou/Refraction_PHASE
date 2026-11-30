@@ -23,7 +23,7 @@ namespace Refraction.Logic.Actor
         private PlayerConfig _config;
         private readonly PolarityGauge _polarity;
 
-        private IAfterimageSpawner _afterimages;
+        private readonly PlayerDeps _deps;
         private readonly Cooldown _chargeCooldown = new();
         private ChargePhase _chargePhase;
         private float _chargeEnterTime;
@@ -41,11 +41,12 @@ namespace Refraction.Logic.Actor
         private bool _meetBossReset;
 
         public PlayerLogic(IMoveMotor motor, PlayerConfig config, InputBuffer buffer, 
-            IBulletLauncher launcher, IHurtView hurtView, IBlackAttackView blackAttack = null) : base(motor, config, hurtView)
+            PlayerDeps deps, IHurtView hurtView, IBlackAttackView blackAttack = null) : base(motor, config, hurtView)
         {
+            _deps = deps ?? new PlayerDeps();
             _postureGroup = new(config, motor);
             _moveGroup = new(motor, config, buffer, _postureGroup);
-            _attackGroup = new(config, motor, launcher, _postureGroup, blackAttack, Conditions, () => _black);
+            _attackGroup = new(config, motor, _deps, _postureGroup, blackAttack, Conditions, () => _black);
             _rebound = new(config, blackAttack as IReboundView);
             _transit = new(motor, config, _moveGroup);
             _motor = motor;
@@ -120,7 +121,7 @@ namespace Refraction.Logic.Actor
             if (!_black) return;
 
             CancelCharge();
-            _afterimages?.Clear();
+            _deps.Afterimages?.Clear();
         }
 
         public bool IsBlack => _black;
@@ -262,7 +263,7 @@ namespace Refraction.Logic.Actor
                 return;
             }
 
-            if (dashStarted && _afterimages != null && _afterimages.TrySpawn(ctx.WorldInfo.Pos, now, ctx.WorldInfo.Face))
+            if (dashStarted && _deps.Afterimages != null && _deps.Afterimages.TrySpawn(ctx.WorldInfo.Pos, now, ctx.WorldInfo.Face))
             {
                 _chargeCooldown.MarkUsed(now, _config.chargeCooldown);
                 _chargePhase = ChargePhase.None;
@@ -295,7 +296,7 @@ namespace Refraction.Logic.Actor
         private void GoCharged()
         {
             _chargePhase = ChargePhase.Charged;
-            _afterimages?.Arm();
+            _deps.Afterimages?.Arm();
         }
 
         public void CancelCharge()
@@ -330,7 +331,7 @@ namespace Refraction.Logic.Actor
 
         public void SpawnTo(Vector2 pos, bool invulnerable = true)
         {
-            _afterimages?.Clear();
+            _deps.Afterimages?.Clear();
             Place(pos, invulnerable);
         }
 
@@ -345,17 +346,6 @@ namespace Refraction.Logic.Actor
 
             CancelCharge();
         }
-
-        public void BindAfterimageSpawner(IAfterimageSpawner spawner)
-        {
-            _afterimages = spawner;
-
-            if (_chargePhase == ChargePhase.Charged) spawner?.Arm();
-        }
-
-        public void BindBulletLauncher(IBulletLauncher launcher) => _attackGroup.BindLauncher(launcher);
-
-        public void BindMuzzle(Vector2 stand, Vector2 crouch) => _attackGroup.BindMuzzle(stand, crouch);
 
         public void Dispose()
         {

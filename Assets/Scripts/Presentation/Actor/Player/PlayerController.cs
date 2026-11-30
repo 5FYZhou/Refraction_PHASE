@@ -95,7 +95,6 @@ namespace Refraction.Presentation.Actor
         private InputProvider _inputProvider;
         private InputBuffer _buffer;
         private PlayerLogic _logic;
-        private IAfterimageSpawner _afterimageSpawner;
         private Spawn _checkpoint;
         private bool _insideCheckpoint;
         private BlackAttackView _blackAttack;
@@ -185,8 +184,10 @@ namespace Refraction.Presentation.Actor
             _blackAttack ??= new BlackAttackView(transform, config, () => moveMotor.FaceSign, () => _logic?.OnMeleeHitLanded(), _root.Effects, OnReboundReflected);
             _blackAttack?.SetSparkColors(attackSparkColor, reboundSparkColor);
 
-            // 发射口与开火点在 CombatRoot 装配时绑进来（World 序必然晚于 Player），构造期只先给空
-            _logic = new(moveMotor, config, _buffer, null, this, _blackAttack);
+            Deps.MuzzleStand = muzzleStand;
+            Deps.MuzzleCrouch = muzzleCrouch;
+
+            _logic = new(moveMotor, config, _buffer, Deps, this, _blackAttack);
 
             // 跨关血量与极性都要在这里恢复：GameRoot 紧接着会 Announce，晚一步界面就先闪一次默认值
             if (_root.TryGetPlayerHealth(out int health)) _logic.SetHealth(health);
@@ -194,8 +195,6 @@ namespace Refraction.Presentation.Actor
 
             // 世界极性进关先同步一次：新玩家不听历史事件，不同步就会按白形态出手
             _logic.SetWorld(_root.World);
-
-            if (_afterimageSpawner != null) _logic.BindAfterimageSpawner(_afterimageSpawner);
 
             var hurtBox = transform.GetComponentInChildren<HurtBox>();
             if (hurtBox != null) hurtBox.SetIAttackable(_logic);
@@ -245,17 +244,7 @@ namespace Refraction.Presentation.Actor
 
         public void AnnouncePolarity() => _logic?.AnnouncePolarity();
 
-        public void BindAfterimageSpawner(IAfterimageSpawner spawner)
-        {
-            _afterimageSpawner = spawner;
-            _logic?.BindAfterimageSpawner(spawner);
-        }
-
-        public void BindBulletLauncher(IBulletLauncher launcher)
-        {
-            _logic?.BindBulletLauncher(launcher);
-            _logic?.BindMuzzle(muzzleStand, muzzleCrouch);
-        }
+        public PlayerDeps Deps { get; } = new();
 
         private static Vector2 Mirror(Vector2 offset, int face) =>
             new(Mathf.Abs(offset.x) * (face < 0 ? -1f : 1f), offset.y);

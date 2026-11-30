@@ -36,7 +36,7 @@ namespace Refraction.Tests
             PostureGroup posture = new(_config, motor);
             _conditions = new ConditionGroup(motor, _config);
             _view = new();
-            _group = new AttackGroup(_config, motor, null, posture, _view, _conditions, () => _black);
+            _group = new AttackGroup(_config, motor, new PlayerDeps(), posture, _view, _conditions, () => _black);
         }
 
         [TearDown]

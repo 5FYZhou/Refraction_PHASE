@@ -3,7 +3,6 @@ using Refraction.Data;
 using Refraction.Foundation;
 using Refraction.Logic.Combat;
 using Refraction.Logic.Move;
-using UnityEngine;
 
 namespace Refraction.Logic.Actor
 {
@@ -31,14 +30,14 @@ namespace Refraction.Logic.Actor
         private bool _coyoteUsed;
         private bool _wasGrounded;
 
-        public AttackGroup(PlayerConfig config, IStateMove motor, IBulletLauncher launcher, PostureGroup posture, IBlackAttackView blackView = null, ConditionGroup conditions = null, Func<bool> isBlack = null)
+        public AttackGroup(PlayerConfig config, IStateMove motor, PlayerDeps deps, PostureGroup posture, IBlackAttackView blackView = null, ConditionGroup conditions = null, Func<bool> isBlack = null)
         {
             _config = config;
             _conditions = conditions;
             _posture = posture;
             _isBlack = isBlack;
             _airDash = config.blackDashAirCount;
-            _white = new WhiteAttackState(config, motor, launcher, posture);
+            _white = new WhiteAttackState(config, motor, deps, posture);
 
             RegisterState(new NoneAttackState());
             RegisterState(new WhiteAttackPrepareState(config));
@@ -73,10 +72,6 @@ namespace Refraction.Logic.Actor
         public bool Locked { get; set; }
 
         public bool HoldsMoveFall => Phased is BlackDashState && Phased.Tag != AttackStateTag.BlackDashLevel && Phased.BlocksMovement;
-
-        public void BindLauncher(IBulletLauncher launcher) => _white.Bind(launcher);
-
-        public void BindMuzzle(Vector2 stand, Vector2 crouch) => _white.BindMuzzle(stand, crouch);
 
         public AttackStateTag Current => machine.CurrentState?.Tag ?? AttackStateTag.None;
 
