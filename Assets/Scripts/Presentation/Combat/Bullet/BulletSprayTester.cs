@@ -1,4 +1,5 @@
 using Refraction.Foundation;
+using Refraction.Logic;
 using Refraction.Logic.Combat;
 using UnityEngine;
 
@@ -53,7 +54,7 @@ namespace Refraction.Presentation.Combat
             _prefab = bulletPrefab != null ? bulletPrefab : Resources.Load<GameObject>(ResPath.BulletPrefab);
         }
 
-        public void FixedTick(float deltaTime)
+        public void FixedTick(float deltaTime, in InputSnapshot input)
         {
             if (_launcher == null) _launcher = CombatRoot.Acquire(_prefab, transform, BulletFaction.Enemy);
             if (_launcher == null) return;

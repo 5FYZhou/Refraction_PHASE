@@ -57,7 +57,7 @@ namespace Refraction.Presentation
         private IPlayerAnchor _player;
         private CinemachineVirtualCameraBase[] _pinCameras;
 
-        /// <summary>给场景根用的输入源。玩家在自己的 Attach 里从这里取。</summary>
+        /// <summary>场景根不直接读输入：固定步的参数由 GameRoot 统一发，这里只给键盘改键与设置面板用。</summary>
         public InputProvider Input => _inputProvider;
 
         public InputKeyMgr InputKeys => _inputKeys;
@@ -663,7 +663,18 @@ namespace Refraction.Presentation
         {
             // 先装配再驱动：场景根的第一帧就要能跑
             AttachPending();
-            TickSceneRootsPhysics(Time.fixedDeltaTime);
+
+            InputSnapshot input = default;
+
+            if (_inputProvider != null)
+            {
+                _inputProvider.BeginStep();
+                input = _inputProvider.Snapshot;
+            }
+
+            TickSceneRootsPhysics(Time.fixedDeltaTime, in input);
+
+            _inputProvider?.EndStep();
         }
 
         private void TickSceneRootsRender(float deltaTime)
@@ -674,11 +685,11 @@ namespace Refraction.Presentation
             }
         }
 
-        private void TickSceneRootsPhysics(float deltaTime)
+        private void TickSceneRootsPhysics(float deltaTime, in InputSnapshot input)
         {
             for (int i = 0; i < _sceneRoots.Count; i++)
             {
-                if (_sceneRoots[i] is IPhysicsTicked ticked) ticked.FixedTick(deltaTime);
+                if (_sceneRoots[i] is IPhysicsTicked ticked) ticked.FixedTick(deltaTime, in input);
             }
         }
     }

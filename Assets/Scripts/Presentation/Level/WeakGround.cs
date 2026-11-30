@@ -1,3 +1,4 @@
+using Refraction.Logic;
 using Refraction.Logic.Level;
 using UnityEngine;
 
@@ -93,7 +94,7 @@ namespace Refraction.Presentation.Level
             SetAlpha(_alpha);
         }
 
-        public void FixedTick(float deltaTime)
+        public void FixedTick(float deltaTime, in InputSnapshot input)
         {
             if (_collider == null) return;
 

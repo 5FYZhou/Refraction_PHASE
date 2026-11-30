@@ -92,7 +92,6 @@ namespace Refraction.Presentation.Actor
         private GameRoot _root;
         private bool _attached = false;
         private bool _warnedNoGrounded;
-        private InputProvider _inputProvider;
         private InputBuffer _buffer;
         private PlayerLogic _logic;
         private Spawn _checkpoint;
@@ -159,16 +158,15 @@ namespace Refraction.Presentation.Actor
             EventBus<RequestPlayerPosChange>.Unsubscribe(OnRequestPlayerPosChange);
         }
 
-        /// <summary>场景根装配：接上输入源，再按上一场景那扇门指定的落点摆好；GameRoot 在注册后的下一个驱动帧调用，必须幂等</summary>
+        /// <summary>场景根装配：按上一场景那扇门指定的落点摆好；GameRoot 在注册后的下一个驱动帧调用，必须幂等</summary>
         public void Attach()
         {
             if (_attached) return;
 
             _root ??= GameRoot.Instance;
-            if (_root == null || _root.Input == null)
+            if (_root == null)
             {
-                Debug.LogError("[PlayerController] GameRoot 还没装配好输入源，无法接入。");
-                _root?.PlacePlayer(this);
+                Debug.LogError("[PlayerController] GameRoot 还没装配好，无法接入。");
                 return;
             }
 
@@ -177,7 +175,6 @@ namespace Refraction.Presentation.Actor
 
             moveMotor.BindConfig(config);
 
-            _inputProvider = _root.Input;
             _buffer = new(
                 Mathf.Max(config.inputBufferTime, config.dashBufferTime),
                 Mathf.RoundToInt(1f / Time.fixedDeltaTime)
@@ -283,14 +280,14 @@ namespace Refraction.Presentation.Actor
 
         public void SetMeetBoss(bool on) => _logic?.SetMeetBoss(on);
 
-        public void FixedTick(float deltaTime)
+        public void FixedTick(float deltaTime, in InputSnapshot input)
         {
             if (!_attached) return;
 
             // 死亡演出期间不推进逻辑、不读输入
             if (_dead) return;
 
-            InputSnapshot snapshot = _inputProvider.ConsumeSnapshot();
+            InputSnapshot snapshot = input;
             if (Time.fixedTime < _saveLockUntil) snapshot = default;
             // 世界信息由 PlayerMotor 的物理探测给出，本层只负责组装 Context
             WorldInfo worldInfo = moveMotor.SampleWorld();

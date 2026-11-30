@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using Refraction.Logic;
 using UnityEngine;
 
 namespace Refraction.Presentation
@@ -35,6 +36,7 @@ namespace Refraction.Presentation
     /// <summary>物理帧驱动：固定步长，逻辑推进只在这里做</summary>
     public interface IPhysicsTicked
     {
-        void FixedTick(float deltaTime);
+        /// <summary>本步只读输入：同一步所有根读到同一份，步末作废</summary>
+        void FixedTick(float deltaTime, in InputSnapshot input);
     }
 }

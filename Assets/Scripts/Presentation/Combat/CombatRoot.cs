@@ -156,7 +156,7 @@ namespace Refraction.Presentation.Combat
             _field.Init(_afterimages, config, playerController.View, playerController.transform, prefab);
         }
 
-        public void FixedTick(float deltaTime)
+        public void FixedTick(float deltaTime, in InputSnapshot input)
         {
             if (_refreshPending)
             {

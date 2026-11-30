@@ -27,6 +27,8 @@ namespace Refraction.Logic.Input
         private bool _upHeld;
         private bool _mapHeld;
 
+        private InputSnapshot _step;
+
         public InputProvider() { }
 
         public void Init()
@@ -63,10 +65,12 @@ namespace Refraction.Logic.Input
             _mapHeld = _input.Player.Map.IsPressed();
         }
 
-        /// <summary>取走即清零，否则反复消费</summary>
-        public InputSnapshot ConsumeSnapshot()
+        public InputSnapshot Snapshot => _step;
+
+        // 清累计，否则同帧第二步再吃一次
+        public void BeginStep()
         {
-            InputSnapshot snapshot = new(_move, _jump, _dash, _jumpHeld, _crouchHeld, _attack, _charge, _save, _reverse, _attackHeld, _mapHeld);
+            _step = new(_move, _jump, _dash, _jumpHeld, _crouchHeld, _attack, _charge, _save, _reverse, _attackHeld, _mapHeld);
 
             _jump = false;
             _dash = false;
@@ -74,9 +78,9 @@ namespace Refraction.Logic.Input
             _charge = false;
             _reverse = false;
             _save = false;
-
-            return snapshot;
         }
+
+        public void EndStep() => _step = default;
         
         public void OnGameStateChanged(GameStateChanged evt)
         {
@@ -107,6 +111,7 @@ namespace Refraction.Logic.Input
             _save = false;
             _upHeld = false;
             _mapHeld = false;
+            _step = default;
         }
 
         #region 按键
