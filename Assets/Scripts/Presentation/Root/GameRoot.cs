@@ -41,7 +41,6 @@ namespace Refraction.Presentation
         private EffectModule _effects;
         private AudioManager _audio;
         private GameManager _gameMgr;
-        private UIInputProvider _uiInputProvider;
 
         private int _pendingDoorId;
         private MovementStateTag _pendingTag;
@@ -131,9 +130,6 @@ namespace Refraction.Presentation
             _inputProvider?.Dispose();
             _inputProvider = null;
             _inputKeys = null;
-
-            _uiInputProvider?.Dispose();
-            _uiInputProvider = null;
 
             _uiMgr?.Dispose();
             _uiMgr = null;
@@ -274,8 +270,6 @@ namespace Refraction.Presentation
             RegisterService(_audio);
 
             _gameMgr = new(_pauseService);
-            _uiInputProvider = new();
-            _uiInputProvider.Init();
             _uiMgr ??= new UIMgr();
             _uiMgr.Init();
 
@@ -626,11 +620,9 @@ namespace Refraction.Presentation
 
         private void TickUiInput()
         {
-            if (_uiInputProvider == null) return;
+            if (_inputProvider == null) return;
 
-            _uiInputProvider.Sample();
-
-            if (!_uiInputProvider.ConsumeSnapshot().EscPressed) return;
+            if (!_inputProvider.UiSnapshot.EscPressed) return;
 
             if (_uiMgr != null && _uiMgr.TryCloseTopmostPanel()) return;
 

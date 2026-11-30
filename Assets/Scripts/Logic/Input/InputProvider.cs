@@ -13,6 +13,7 @@ namespace Refraction.Logic.Input
 
         private InputSys _input = new();
         private bool _inputEnabled;
+        private bool _uiEnabled = true;
 
         private Vector2 _move;
         private bool _jump;
@@ -27,6 +28,7 @@ namespace Refraction.Logic.Input
         private bool _mapHeld;
 
         private InputSnapshot _step;
+        private bool _escPressed;
 
         public InputProvider() { }
 
@@ -38,10 +40,17 @@ namespace Refraction.Logic.Input
         public void Dispose()
         {
             _input.Disable();
+            _input.Dispose();
             EventBus<GameStateChanged>.Unsubscribe(OnGameStateChanged);
         }
 
         public void Tick()
+        {
+            TickPlayer();
+            TickUi();
+        }
+
+        private void TickPlayer()
         {
             if (!_inputEnabled) return;
             _move = Vector2.ClampMagnitude(
@@ -61,7 +70,16 @@ namespace Refraction.Logic.Input
             _mapHeld = _input.Player.Map.IsPressed();
         }
 
+        private void TickUi()
+        {
+            if (!_uiEnabled) return;
+
+            _escPressed = _input.UI.Cancel.WasPressedThisFrame();
+        }
+
         public InputSnapshot Snapshot => _step;
+
+        public UIInputSnapshot UiSnapshot => new(_escPressed);
 
         // 清累计，否则同帧第二步再吃一次
         public void BeginStep()
@@ -81,6 +99,7 @@ namespace Refraction.Logic.Input
         public void OnGameStateChanged(GameStateChanged evt)
         {
             SetInputEnabled(evt.inputAllowed);
+            SetUiEnabled(!evt.sceneBusy);
         }
 
         private void SetInputEnabled(bool enable)
@@ -91,6 +110,16 @@ namespace Refraction.Logic.Input
 
             if (!enable)
                 Clear();
+        }
+
+        // 两个门别合并：暂停时玩家输入要关，Esc 还要能按
+        private void SetUiEnabled(bool enable)
+        {
+            if (_uiEnabled == enable) return;
+
+            _uiEnabled = enable;
+
+            if (!enable) _escPressed = false;
         }
 
         public void Clear()
