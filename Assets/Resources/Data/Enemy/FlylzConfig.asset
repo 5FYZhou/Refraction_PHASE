@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5605d232f20cfa4997c34f595338248, type: 3}
+  m_Name: FlylzConfig
+  m_EditorClassIdentifier: 
+  moveSpeed: 10
+  moveAcceleration: 50
+  moveDeceleration: 60
+  turnAcceleration: 80
+  externalDeceleration: 40
+  maxHealth: 3
+  invulnerableTime: 0.4
+  flashTime: 0.12
+  KnockbackDecay: 30
+  enableGravity: 0
+  maxFallSpeed: 20
+  maxRiseSpeed: 20
+  fallGravity: 70
+  decideInterval: 0.6
+  phase2HealthRatio: 0.5
+  phase2DecideScale: 0.6
+  phase2ApproachScale: 1.4
+  observeTimeMin: 1
+  observeTimeMax: 1.5
+  observeDriftSpeed: 0.5
+  approachSpeed: 2.5
+  approachSway: 0.8
+  dashWindupTime: 0.5
+  dashCooldown: 4
+  dashSpeed: 16
+  dashTime: 0.25
+  dashAttackRadius: 1.6
+  dashRecoverTime: 0.8
+  slashWindupTime: 0.35
+  slashCount: 3
+  slashSpeed: 22
+  slashRecoverTime: 0.25
+  slashCooldown: 6
+  reboundCooldown: 2
+  reboundBulletCount: 3
+  reboundSpawnRadius: 1.5
+  fanWindupTime: 0.6
+  fanDuration: 1.5
+  fanAngle: 60
+  fanInterval: 0.12
+  fanLockInterval: 0.5
+  fanRecoverTime: 0.6
+  fanCooldown: 5
+  blinkRepeats: 3
+  blinkRadius: 3
+  blinkWindupTime: 0.3
+  blinkRecoverTime: 0.25
+  blinkCooldown: 7
+  summonWindupTime: 1
+  summonRadius: 4
+  summonCount: 2
+  summonLimit: 4
+  summonRecoverTime: 0.6
+  summonCooldown: 8
+  bulletSpeed: 12
+  bulletDamage: 1
+  bulletKnockback: 6
+  contactDamage: 1
+  contactInterval: 1
+  contactKnockback: 8
+  introTime: 1.2
+  introShakeIntensity: 0.8
+  introShakeTime: 0.5
+  deathTime: 1.5
+  deathShakeIntensity: 0.9
+  deathShakeTime: 0.6
+  phase2IntroTime: 1.2
+  phase2ShakeIntensity: 0.8
+  phase2ShakeTime: 0.5

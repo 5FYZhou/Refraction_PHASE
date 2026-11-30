@@ -20,5 +20,7 @@ namespace Refraction.Logic.Actor
         Mantis = 7,
 
         Fortress = 8,
+
+        Flylz = 9,
     }
 }

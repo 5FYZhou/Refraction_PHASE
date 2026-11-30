@@ -1,0 +1,72 @@
+# 敌人 Flylz（Boss）
+
+> 依据代码：`Logic/Actor/Flylz/`、`Presentation/Actor/Flylz/`、`Data/FlylzConfig`。
+> 与 Boss mmfly 共用同一套 Boss 房流程（`BossRoom` / `CombatRoot` / `IManagedBoss`），差别在技能与移动是 360° 的。
+
+## 一、定位
+
+- 飞行 Boss：`SpliterMotor`，无重力、只探墙，技能锁定方向不限 x 轴。
+- 不设巡逻范围：玩家进入战斗区（视线触发器第一次 `Visible`）后 `Engaged` 置真，之后**不再退出**。
+- 黑白两套形态：`blackForm` 定初始形态，世界每换一次极性翻一次（`EnemyLogicBase` 订阅 `WorldPolarityChanged`）。
+
+## 二、决策循环
+
+```text
+Idle（未开战，原地悬浮）
+  → 开战：Idle 切 Decide
+Decide：等 decideInterval → 技能 > 逼近 > 观察 三选一
+Observe：1～1.5 秒，极缓慢漂移（不朝玩家靠近）
+  → 距离 > 理想距离：Approach
+  → 否则回 Decide
+Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → Decide
+  → 途中技能冷却好了且进距离：直接起手（视为提前决策）
+技能：前摇 → 攻击 → 后摇，后摇结束回 Decide
+```
+
+- 技能之间不会被抢占；同时满足多个技能时等概率随机一个（蓄水池抽样）。
+- 所有技能冷却从**起手那一帧**算（`MarkUsed` 在 `Enter` 里），不是从结束算。
+- 二阶段：`CurHealth ≤ maxHealth × phase2HealthRatio` 时决策间隔 ×`phase2DecideScale`、逼近速度 ×`phase2ApproachScale`。
+
+## 三、技能
+
+| 形态 | 技能 | 结构 | 说明 |
+| --- | --- | --- | --- |
+| 黑 | 弹反 | 被动，不入池 | 玩家子弹进 `ReboundCollider` 触发，原路弹回；不打断当前行为，有冷却 |
+| 黑 | 位移范围攻击 | 前摇 → 位移 → 后摇 | 前摇末按玩家位置 360° 锁定，位移 `dashTime` 秒；攻击盒只在攻击段打开 |
+| 黑 | 连续切割 | `slashCount` ×（前摇 → 冲 → 后摇） | 每次前摇末重锁方向并记连线距离，冲 2 倍距离或撞墙即结束；次数之间不留空档 |
+| 白 | 扇形持续弹幕 | 前摇 → 持续开火 → 后摇 | 攻击段原地不动；每 `fanLockInterval` 把中线对回玩家 |
+| 白 | 闪现射击 | `blinkRepeats` ×（闪现 → 前摇 → 射击 → 后摇） | 闪现是 `SpawnAt` 直接改位置，落点不做墙体校验 |
+| 白 | 召唤 | 前摇（抖 + 闪） → 召唤 → 后摇 | 小怪种类在螳螂 / 战士里随机，规则与上限复用 `MmflyMinionField` |
+
+- 弹反补射：在**弹反触发点**周围 `reboundSpawnRadius` 内随机落点各发一颗，方向锁玩家当前位置。
+- 召唤出的小怪永久存在直到死亡；场上数量到 `summonLimit` 时该技能不进池。
+- 位移范围攻击的两次「范围伤害」共用同一个攻击盒（按 `dashAttackRadius` 撑开），受 `contactInterval` 限制，
+  所以贴身时间够长才会被判定两次，别把它当成精确的两段判定。
+
+## 四、表现与演出
+
+- 攻击盒：子物体 `AttackBox`（带 `Collider2D` + `AttackBox` 组件），`Assemble` 时按 `dashAttackRadius` 撑开，
+  平时关着，只在 `FlylzLogic.AttackWindow` 为真的攻击段打开——**不要**在预制体里把它设成常开。
+- View：`View` 子物体按锁定角转 z，不夹取（360°）；根节点 `scale.x` 翻号时本地角按 `180 − 角` 反算。
+- 召唤前摇：View 抖动 + 颜色按固定频率闪，逻辑层只给 `SummonWarning`。
+- 三段演出（出场 / 二阶段 / 死亡）与 Mmfly 同构：关碰撞 + 停 `MoveMotor` + BossRoar 粒子 + 各自一组震屏；
+  出场与二阶段会锁玩家输入（`CombatRoot.LockMeetBoss`），演出期间小怪一起冻住。
+- 装配结束就把碰撞与执行器关掉，所以场景里处于激活态也只是一具桩，等 `Active(true)` → `PlayIntro()`。
+
+## 五、装配清单（编辑器）
+
+1. `Assets/Resources/Data/Enemy/FlylzConfig.asset`：`Create ▸ Refraction/Settings/Flylz`。
+2. 预制体：从 `Mmfly.prefab` 复制一份改名 `Flylz`，把 `MmflyController` 换成 `FlylzController`，再补：
+   - `config` → 上面那份资产；`bossType` → `Flylz`
+   - `moveMotor` → 飞行执行器（无重力）
+   - `bulletPrefab` / `bulletMuzzle`、`minionMantisPrefab` / `minionWarriorPrefab`、`minionBlockMask`
+   - 七个范围（idealDistance / dashRange / slashRange / fanRange / blinkRange / summonRange / summonRadius）
+   - `viewRoot`（留空按名字找 `View`）、`Top` / `Bottom`（演出粒子中点）
+3. 子物体：`ReboundCollider`（`Is Trigger`，加 `FlylzRebound` 由代码自动挂）、`AttackBox`（`CircleCollider2D` + `AttackBox` 组件）。
+4. Boss 房：把这只 Boss 拖到 `BossRoom.boss`；一种 Boss 一轮只打一次，`bossType` 别和别的 Boss 填重。
+
+## 六、尚未实现
+
+- 连续切割与位移范围攻击的伤害都走攻击盒，命中时机由物理帧决定，没有逐帧扫掠检测（高速位移可能穿过玩家）。
+- 闪现落点不做墙体 / 地面校验，`blinkRadius` 填太大会闪进墙里。
+- 没有单独的技能音效与镜头语言（只有演出震屏）。

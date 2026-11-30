@@ -7,5 +7,7 @@ namespace Refraction.Logic.Actor
         None = 0,
 
         Mmfly = 1,
+
+        Flylz = 2,
     }
 }
