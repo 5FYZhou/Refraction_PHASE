@@ -54,7 +54,7 @@ namespace Refraction.Presentation
         private bool _levelReady;
         private bool _playerPlaced;
 
-        private PlayerController _player;
+        private IPlayerAnchor _player;
         private CinemachineVirtualCameraBase[] _pinCameras;
 
         /// <summary>给场景根用的输入源。玩家在自己的 Attach 里从这里取。</summary>
@@ -533,17 +533,22 @@ namespace Refraction.Presentation
                 {
                     Debug.LogException(ex);
                 }
-
-                // 装配完立刻广播血量与极性：界面这一帧就有初值
-                if (batch[i] is PlayerController player)
-                {
-                    player.Announce();
-                    player.AnnouncePolarity();
-                    _player = player;
-                    SnapCameras(player.transform);
-                    _playerPlaced = true;
-                }
             }
+        }
+
+        public void PlacePlayer(IPlayerAnchor player)
+        {
+            _player = player;
+            SnapCameras(player.Transform);
+            _playerPlaced = true;
+        }
+
+        public void ReleasePlayer(IPlayerAnchor player)
+        {
+            if (!ReferenceEquals(_player, player)) return;
+
+            _player = null;
+            _pinCameras = null;
         }
 
         /// <summary>把机位搬到玩家处：RawPosition 没过边界，相机要落 FinalPosition</summary>

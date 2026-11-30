@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace Refraction.Presentation.Actor
 {
-    public sealed class PlayerController : MonoBehaviour, ISceneRoot, IPhysicsTicked, IRenderTicked, IHurtView
+    public sealed class PlayerController : MonoBehaviour, ISceneRoot, IPhysicsTicked, IRenderTicked, IHurtView, IPlayerAnchor
     {
         private const float BlinkHz = 5f;
         private const float BlinkMinAlpha = 0.3f;
@@ -145,6 +145,7 @@ namespace Refraction.Presentation.Actor
             // 用 Start 里抓住的引用：销毁期再问 GameRoot.Instance 可能当场造一个新的出来
             if (_root != null)
             {
+                _root.ReleasePlayer(this);
                 _root.Audio?.SetLoopSfx(AudioId.None, false);
                 _root.UnregisterSceneRoot(this);
             }
@@ -167,6 +168,7 @@ namespace Refraction.Presentation.Actor
             if (_root == null || _root.Input == null)
             {
                 Debug.LogError("[PlayerController] GameRoot 还没装配好输入源，无法接入。");
+                _root?.PlacePlayer(this);
                 return;
             }
 
@@ -226,6 +228,10 @@ namespace Refraction.Presentation.Actor
             {
                 SpawnAtEntry(in entry, enterTag, enterFace);
             }
+
+            _logic.Announce();
+            _logic.AnnouncePolarity();
+            _root.PlacePlayer(this);
         }
 
         public MovementStateTag CurrentMovementTag =>
@@ -240,11 +246,9 @@ namespace Refraction.Presentation.Actor
 
         public bool IsBlack => _attached && _logic != null && _logic.IsBlack;
 
-        public void Announce() => _logic?.Announce();
-
-        public void AnnouncePolarity() => _logic?.AnnouncePolarity();
-
         public PlayerDeps Deps { get; } = new();
+
+        Transform IPlayerAnchor.Transform => transform;
 
         private static Vector2 Mirror(Vector2 offset, int face) =>
             new(Mathf.Abs(offset.x) * (face < 0 ? -1f : 1f), offset.y);
