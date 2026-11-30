@@ -1013,6 +1013,18 @@ PrefabInstance:
       propertyPath: blinkAreaSize.y
       value: 10.08
       objectReference: {fileID: 0}
+    - target: {fileID: 2241937939540931395, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
+      propertyPath: fanBulletPrefab
+      value: 
+      objectReference: {fileID: 6832848243399639401, guid: 9495aa813a51cf4459163c6433126aba, type: 3}
+    - target: {fileID: 2241937939540931395, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
+      propertyPath: blinkBulletPrefab
+      value: 
+      objectReference: {fileID: 6832848243399639401, guid: 35e08f5f45e6dfc45ad17bb74614422d, type: 3}
+    - target: {fileID: 2241937939540931395, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
+      propertyPath: reboundBulletPrefab
+      value: 
+      objectReference: {fileID: 6832848243399639401, guid: b22bd07b785af9c4ab56594c7c3b2837, type: 3}
     - target: {fileID: 6580779660606322851, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.9287121

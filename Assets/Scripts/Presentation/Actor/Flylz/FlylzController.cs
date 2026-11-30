@@ -30,9 +30,17 @@ namespace Refraction.Presentation.Actor
         [SerializeField]
         private bool blackForm;
 
-        [Tooltip("子弹预制体：白形态弹幕与弹反补射都从这里出。留空则既不开火也弹不了。")]
+        [Tooltip("扇形持续弹幕用的子弹预制体：留空则该技能只演不开火。")]
         [SerializeField]
-        private GameObject bulletPrefab;
+        private GameObject fanBulletPrefab;
+
+        [Tooltip("闪现射击用的子弹预制体：留空则该技能只闪现不开枪。")]
+        [SerializeField]
+        private GameObject blinkBulletPrefab;
+
+        [Tooltip("弹反补射用的子弹预制体：留空则只把玩家子弹弹回去、不补射。")]
+        [SerializeField]
+        private GameObject reboundBulletPrefab;
 
         [Tooltip("出膛点相对身体的偏移（单位）：按开火方向取模长，方向由子弹自己决定。")]
         [SerializeField]
@@ -150,7 +158,10 @@ namespace Refraction.Presentation.Actor
         private BlinkArea _blinkArea;
         private Rect _blinkRect;
         private MmflyMinionField _minions;
-        private BulletLauncher _bullets;
+        private BulletLauncher _fanBullets;
+        private BulletLauncher _blinkBullets;
+        private BulletLauncher _reboundBullets;
+        private bool _bulletsBound;
 
         private EnemyTint _tint;
         private HurtFlash _hurtFlash;
@@ -549,10 +560,10 @@ namespace Refraction.Presentation.Actor
 
             HitBoxBinder.Bind(transform, _logic, _logic);
 
-            if (_bullets != null)
+            if (_bulletsBound)
             {
-                _bullets.Clear();
-                _logic.BindLauncher(_bullets);
+                ClearBullets();
+                BindBullets();
             }
 
             _sight.Reset();
@@ -704,13 +715,28 @@ namespace Refraction.Presentation.Actor
             _attackBox.enabled = false;
         }
 
+        /// <summary>三个开火技能各建一个发射器：预制体不同就是不同的池与外观，别共用一个</summary>
         private void EnsureLauncher()
         {
-            if (_bullets != null || bulletPrefab == null) return;
+            if (_bulletsBound) return;
 
-            _bullets = CombatRoot.Acquire(bulletPrefab, transform, BulletFaction.Enemy);
+            _bulletsBound = true;
 
-            if (_bullets != null) _logic?.BindLauncher(_bullets);
+            _fanBullets = CombatRoot.Acquire(fanBulletPrefab, transform, BulletFaction.Enemy);
+            _blinkBullets = CombatRoot.Acquire(blinkBulletPrefab, transform, BulletFaction.Enemy);
+            _reboundBullets = CombatRoot.Acquire(reboundBulletPrefab, transform, BulletFaction.Enemy);
+
+            BindBullets();
+        }
+
+        private void BindBullets() => _logic?.BindBullets(_fanBullets, _blinkBullets, _reboundBullets);
+
+        /// <summary>只清自己这三个发射者的弹：重打时场上那批跟着一起收掉</summary>
+        private void ClearBullets()
+        {
+            _fanBullets?.Clear();
+            _blinkBullets?.Clear();
+            _reboundBullets?.Clear();
         }
 
         private void TickTint()

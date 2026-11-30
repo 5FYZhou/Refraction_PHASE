@@ -39,6 +39,9 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
 | 白 | 召唤 | 前摇（抖 + 闪） → 召唤 → 后摇 | 小怪种类在螳螂 / 战士里随机，规则与上限复用 `MmflyMinionField` |
 
 - 弹反补射：在**弹反触发点**周围 `reboundSpawnRadius` 内随机落点各发一颗，方向锁玩家当前位置。
+- 三处开火各用各的子弹预制体（`fanBulletPrefab` / `blinkBulletPrefab` / `reboundBulletPrefab`）：
+  控制器给每个技能各建一个发射器，所以外观与池互不影响；某个留空就只有那个技能不开火，其余照常。
+  速度 / 伤害 / 击退也各有一份（`FlylzConfig` 的 `fanBullet` / `blinkBullet` / `reboundBullet`），某项 `speed` 填 0 等于那个技能不开火。
 - 召唤出的小怪永久存在直到死亡；场上数量到 `summonLimit` 时该技能不进池。
 - 闪现落点夹进控制器画的长方形（`blinkAreaOffset` / `blinkAreaSize`，Scene 里绿框）：**装配那一刻**折算成世界矩形，
   之后不跟 Boss 漂移，所以 `blinkRepeats` 连闪几次也出不去；尺寸填 0 表示不限制。落在墙里不管。
@@ -61,7 +64,7 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
 2. 预制体：从 `Mmfly.prefab` 复制一份改名 `Flylz`，把 `MmflyController` 换成 `FlylzController`，再补：
    - `config` → 上面那份资产；`bossType` → `Flylz`
    - `moveMotor` → 飞行执行器（无重力）
-   - `bulletPrefab` / `bulletMuzzle`、`minionMantisPrefab` / `minionWarriorPrefab`、`minionBlockMask`
+   - `fanBulletPrefab` / `blinkBulletPrefab` / `reboundBulletPrefab`、`bulletMuzzle`、`minionMantisPrefab` / `minionWarriorPrefab`、`minionBlockMask`
    - 七个范围（idealDistance / dashRange / slashRange / fanRange / blinkRange / summonRange / summonRadius）
    - `viewRoot`（留空按名字找 `View`）、`Top` / `Bottom`（演出粒子中点）
 3. 子物体：`ReboundCollider`（`Is Trigger`，加 `FlylzRebound` 由代码自动挂）、`AttackBox`（`CircleCollider2D` + `AttackBox` 组件）。

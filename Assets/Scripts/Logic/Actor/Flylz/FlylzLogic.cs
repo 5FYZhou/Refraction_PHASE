@@ -28,6 +28,9 @@ namespace Refraction.Logic.Actor
 
         private EnemyTargetInfo _target;
         private IMinionHost _minions;
+        private IBulletLauncher _fanBullets;
+        private IBulletLauncher _blinkBullets;
+        private IBulletLauncher _reboundBullets;
         private bool _engaged;
         private FlylzStateTag _pending;
 
@@ -172,6 +175,14 @@ namespace Refraction.Logic.Actor
 
         public void BindMinions(IMinionHost host) => _minions = host;
 
+        /// <summary>三个开火技能各吃一份发射器：扇形弹幕 / 闪现射击 / 弹反补射，留空的那个就不开火</summary>
+        public void BindBullets(IBulletLauncher fan, IBulletLauncher blink, IBulletLauncher rebound)
+        {
+            _fanBullets = fan;
+            _blinkBullets = blink;
+            _reboundBullets = rebound;
+        }
+
         public int MinionRoomCount =>
             _minions == null ? 0 : Mathf.Max(0, _config.summonLimit - _minions.AliveCount);
 
@@ -226,13 +237,13 @@ namespace Refraction.Logic.Actor
         /// <summary>弹反补射：弹反点周围随机落点各发一颗，方向锁玩家当前位置</summary>
         public void ReboundBurst(Vector2 origin)
         {
-            if (Launcher == null || _config.reboundBulletCount <= 0) return;
+            if (_reboundBullets == null || _config.reboundBulletCount <= 0) return;
 
             for (int i = 0; i < _config.reboundBulletCount; i++)
             {
                 Vector2 point = origin + RandomInRadius(_config.reboundSpawnRadius);
 
-                Fire(point, TargetPos - point);
+                Fire(_reboundBullets, point, TargetPos - point, _config.reboundBullet);
             }
         }
 
@@ -252,8 +263,13 @@ namespace Refraction.Logic.Actor
             return length > DirEps ? pos + dir * length : pos;
         }
 
-        /// <summary>从出膛点按方向打一发：扇形弹幕与闪现射击共用</summary>
-        public void FireFromMuzzle(Vector2 pos, Vector2 dir) => Fire(Muzzle(pos, dir), dir);
+        /// <summary>扇形弹幕开火：走扇形那一套子弹与参数</summary>
+        public void FireFan(Vector2 pos, Vector2 dir) =>
+            Fire(_fanBullets, Muzzle(pos, dir), dir, _config.fanBullet);
+
+        /// <summary>闪现射击开火：走闪现那一套子弹与参数</summary>
+        public void FireBlink(Vector2 pos, Vector2 dir) =>
+            Fire(_blinkBullets, Muzzle(pos, dir), dir, _config.blinkBullet);
 
         protected override void StopOnSpot(in LogicContext ctx) => Motor.SnapVelocity(Vector2.zero);
 
@@ -296,17 +312,17 @@ namespace Refraction.Logic.Actor
             return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
         }
 
-        private void Fire(Vector2 origin, Vector2 dir)
+        private void Fire(IBulletLauncher launcher, Vector2 origin, Vector2 dir, in FlylzConfig.Bullet bullet)
         {
-            if (Launcher == null || _config.bulletSpeed <= 0f) return;
+            if (launcher == null || bullet.speed <= 0f) return;
             if (dir.sqrMagnitude <= DirEps) return;
 
-            Launcher.Launch(new BulletSpawn(
+            launcher.Launch(new BulletSpawn(
                 origin,
                 dir.normalized,
-                _config.bulletSpeed,
-                _config.bulletDamage,
-                _config.bulletKnockback));
+                bullet.speed,
+                bullet.damage,
+                bullet.knockback));
         }
 
         private static Vector2 Rotate(Vector2 dir, float degrees)

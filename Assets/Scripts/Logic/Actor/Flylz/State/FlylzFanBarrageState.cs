@@ -135,7 +135,7 @@ namespace Refraction.Logic.Actor
         {
             Vector2 dir = _owner.RollFanDir(_center);
 
-            _owner.FireFromMuzzle(ctx.WorldInfo.Pos, dir);
+            _owner.FireFan(ctx.WorldInfo.Pos, dir);
         }
     }
 }

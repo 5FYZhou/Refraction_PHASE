@@ -76,7 +76,7 @@ namespace Refraction.Logic.Actor
 
             if (elapsed < _config.blinkWindupTime) return;
 
-            _owner.FireFromMuzzle(ctx.WorldInfo.Pos, _owner.LockedDirTo(ctx.WorldInfo.Pos, ctx.WorldInfo.Face));
+            _owner.FireBlink(ctx.WorldInfo.Pos, _owner.LockedDirTo(ctx.WorldInfo.Pos, ctx.WorldInfo.Face));
 
             _phase = FlylzSkillPhase.Recover;
             _phaseStart = ctx.GameTime.now;

@@ -180,17 +180,14 @@ namespace Refraction.Data
         public float summonCooldown = 8f;
 
         [Header("弹药")]
-        [Tooltip("子弹速度（单位/秒）：扇形弹幕、闪现射击、弹反补射共用。")]
-        [Min(0f)]
-        public float bulletSpeed = 12f;
+        [Tooltip("扇形持续弹幕的子弹参数")]
+        public Bullet fanBullet = new() { speed = 12f, damage = 1f, knockback = 6f };
 
-        [Tooltip("子弹伤害点数")]
-        [Min(0f)]
-        public float bulletDamage = 1f;
+        [Tooltip("闪现射击的子弹参数")]
+        public Bullet blinkBullet = new() { speed = 12f, damage = 1f, knockback = 6f };
 
-        [Tooltip("子弹击退初速度（单位/秒）：0 表示不击退。")]
-        [Min(0f)]
-        public float bulletKnockback = 6f;
+        [Tooltip("弹反补射的子弹参数")]
+        public Bullet reboundBullet = new() { speed = 12f, damage = 1f, knockback = 6f };
 
         [Header("攻击伤害")]
         [Tooltip("身体接触 / 位移范围攻击造成的伤害点数。")]
@@ -241,5 +238,22 @@ namespace Refraction.Data
         [Tooltip("二阶段演出的震屏时长（秒）：与演出时长独立，0 表示不震。")]
         [Min(0f)]
         public float phase2ShakeTime = 0.5f;
+
+        /// <summary>一处开火的三个数值：三个技能各配一份，互不影响</summary>
+        [System.Serializable]
+        public struct Bullet
+        {
+            [Tooltip("子弹速度（单位/秒）：0 = 这个技能不开火。")]
+            [Min(0f)]
+            public float speed;
+
+            [Tooltip("子弹伤害点数")]
+            [Min(0f)]
+            public float damage;
+
+            [Tooltip("子弹击退初速度（单位/秒）：0 表示不击退。")]
+            [Min(0f)]
+            public float knockback;
+        }
     }
 }
