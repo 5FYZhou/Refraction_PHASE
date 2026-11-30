@@ -23,8 +23,7 @@ namespace Refraction.Logic.Input
         private bool _attackHeld;
         private bool _charge;
         private bool _reverse;
-        private bool _save;
-        private bool _upHeld;
+        private bool _interact;
         private bool _mapHeld;
 
         private InputSnapshot _step;
@@ -54,10 +53,7 @@ namespace Refraction.Logic.Input
             _attack |= _input.Player.Attack.WasPressedThisFrame();
             _charge |= _input.Player.Charge.WasPressedThisFrame();
             _reverse |= _input.Player.Reverse.WasPressedThisFrame();
-
-            bool upHeld = _move.y > 0.5f;
-            _save |= upHeld && !_upHeld;
-            _upHeld = upHeld;
+            _interact |= _input.Player.Interact.WasPressedThisFrame();
 
             _jumpHeld = _input.Player.Jump.IsPressed();
             _crouchHeld = _input.Player.Crouch.IsPressed();
@@ -70,14 +66,14 @@ namespace Refraction.Logic.Input
         // 清累计，否则同帧第二步再吃一次
         public void BeginStep()
         {
-            _step = new(_move, _jump, _dash, _jumpHeld, _crouchHeld, _attack, _charge, _save, _reverse, _attackHeld, _mapHeld);
+            _step = new(_move, _jump, _dash, _jumpHeld, _crouchHeld, _attack, _charge, _interact, _reverse, _attackHeld, _mapHeld);
 
             _jump = false;
             _dash = false;
             _attack = false;
             _charge = false;
             _reverse = false;
-            _save = false;
+            _interact = false;
         }
 
         public void EndStep() => _step = default;
@@ -108,8 +104,7 @@ namespace Refraction.Logic.Input
             _attackHeld = false;
             _charge = false;
             _reverse = false;
-            _save = false;
-            _upHeld = false;
+            _interact = false;
             _mapHeld = false;
             _step = default;
         }

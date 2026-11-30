@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Refraction.Data;
+using Refraction.Logic;
 using Refraction.Logic.Events;
 using Refraction.Logic.Level;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace Refraction.Presentation.Level
     /// <summary>关卡根：只在关卡场景存在，持有本关门索引、关卡推进与换色登记；没有它就不是关卡（开始场景）</summary>
     /// <remarks>Order 取 Entry + 1：必须晚于 SceneFlowConfig 写极性，否则 LevelManager 拿到的初值是上一关的；门索引靠 Door 自己注册，运行期增删门不支持</remarks>
     [DisallowMultipleComponent]
-    public sealed class LevelRoot : MonoBehaviour, ISceneRoot, IDoorReader, IRenderTicked
+    public sealed class LevelRoot : MonoBehaviour, ISceneRoot, IDoorReader, IRenderTicked, IPhysicsTicked
     {
         /// <summary>落点放下后吞掉门的进入触发这么久（秒），否则两扇门会来回弹</summary>
         private const float SuppressSeconds = 0.2f;
@@ -22,6 +23,7 @@ namespace Refraction.Presentation.Level
         private readonly Dictionary<int, Door> _doors = new();
         private readonly List<IReverse> _pendingReverse = new();
         private readonly List<IReverseFade> _fades = new();
+        private readonly List<Spawn> _spawns = new();
 
         private GameRoot _root;
         private LevelManager _levelMgr;
@@ -81,6 +83,7 @@ namespace Refraction.Presentation.Level
             _doors.Clear();
             _pendingReverse.Clear();
             _fades.Clear();
+            _spawns.Clear();
 
             if (_root == null) return;
 
@@ -168,6 +171,18 @@ namespace Refraction.Presentation.Level
             _levelMgr?.RemoveReverse(reverse);
         }
 
+        public void RegisterSpawn(Spawn spawn)
+        {
+            if (spawn == null || _spawns.Contains(spawn)) return;
+
+            _spawns.Add(spawn);
+        }
+
+        public void UnregisterSpawn(Spawn spawn)
+        {
+            if (spawn != null) _spawns.Remove(spawn);
+        }
+
         /// <summary>登记反转演出的淡入目标；登记立刻按当前进度套一次，中途加入也不会卡在旧透明度</summary>
         public void RegisterReverseFade(IReverseFade target)
         {
@@ -180,6 +195,24 @@ namespace Refraction.Presentation.Level
         public void UnregisterReverseFade(IReverseFade target)
         {
             if (target != null) _fades.Remove(target);
+        }
+
+        /// <summary>存档键只在这里判：Order 排在玩家之前，边沿不会被玩家那侧的输入处理改写</summary>
+        public void FixedTick(float deltaTime, in InputSnapshot input)
+        {
+            for (int i = 0; i < _spawns.Count; i++)
+            {
+                Spawn spawn = _spawns[i];
+
+                if (spawn == null) continue;
+
+                bool entered = spawn.ConsumeEntered();
+
+                if (!spawn.HasPlayer) continue;
+                if (!input.InteractPressed && !(spawn.AutoSave && entered)) continue;
+
+                if (spawn.Activate()) return;
+            }
         }
 
         public void RenderTick(float deltaTime)

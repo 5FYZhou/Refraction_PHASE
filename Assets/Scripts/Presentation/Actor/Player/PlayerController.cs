@@ -37,10 +37,6 @@ namespace Refraction.Presentation.Actor
         private MoveMotor moveMotor;
 
 
-        [Tooltip("存档点锚点：场景里的 Spawn 对象。该存档点勾了自动存档就进范围即存，否则按 W 存。留空表示本关没有存档点。")]
-        [SerializeField]
-        private Transform spawnT;
-
         [Tooltip("站立时的子弹发射点：相对玩家根节点的局部偏移，x 取正值、运行时按朝向镜像（x 分量会取绝对值再乘朝向）。")]
         [SerializeField]
         private Vector2 muzzleStand = new(0.6f, 0.2f);
@@ -94,8 +90,6 @@ namespace Refraction.Presentation.Actor
         private bool _warnedNoGrounded;
         private InputBuffer _buffer;
         private PlayerLogic _logic;
-        private Spawn _checkpoint;
-        private bool _insideCheckpoint;
         private BlackAttackView _blackAttack;
         private Collider2D _hurt;
         private int _hurtExclude;
@@ -152,10 +146,26 @@ namespace Refraction.Presentation.Actor
         private void OnEnable()
         {
             EventBus<RequestPlayerPosChange>.Subscribe(OnRequestPlayerPosChange);
+            EventBus<CheckpointActivated>.Subscribe(OnCheckpointActivated);
         }
         private void OnDisable()
         {
             EventBus<RequestPlayerPosChange>.Unsubscribe(OnRequestPlayerPosChange);
+            EventBus<CheckpointActivated>.Unsubscribe(OnCheckpointActivated);
+        }
+
+        private void OnCheckpointActivated(CheckpointActivated evt)
+        {
+            if (_logic == null) return;
+
+            _root?.Audio?.EnqueueSfx(AudioId.SaveBell);
+            _logic.ResetHealth();
+            _logic.Announce();
+
+            _root?.Effects?.PlaySavePointSpark(ViewCenter(), _savePointSparkColor);
+            _root?.Effects?.Play(EffectType.DamageFlash, view, config.saveFlashTime);
+
+            _saveLockUntil = Time.fixedTime + config.saveInputLockTime;
         }
 
         /// <summary>场景根装配：按上一场景那扇门指定的落点摆好；GameRoot 在注册后的下一个驱动帧调用，必须幂等</summary>
@@ -205,12 +215,6 @@ namespace Refraction.Presentation.Actor
             _blackAttack.BindRebound(_logic, _hurt);
 
             CacheColliders();
-
-            _checkpoint = spawnT != null ? spawnT.GetComponent<Spawn>() : null;
-            if (spawnT != null && _checkpoint == null)
-            {
-                Debug.LogWarning($"[PlayerController] 存档点 {spawnT.name} 上没挂 Spawn 脚本，按 W 不会存档。");
-            }
 
             _attached = true;
 
@@ -352,15 +356,6 @@ namespace Refraction.Presentation.Actor
                     if (!_logic.IsAlive) BeginDeath();
                     else _logic.FallBackToLastGrounded();
                 }
-            }
-
-            bool insideCheckpoint = _checkpoint != null && _checkpoint.HasPlayer;
-            bool enteredCheckpoint = insideCheckpoint && !_insideCheckpoint;
-            _insideCheckpoint = insideCheckpoint;
-
-            if (insideCheckpoint && (_context.InputSnapshot.SavePressed || (_checkpoint.AutoSave && enteredCheckpoint)))
-            {
-                TrySaveCheckpoint();
             }
         }
 
@@ -519,28 +514,6 @@ namespace Refraction.Presentation.Actor
             _bodyColliderStates = new bool[_bodyColliders.Length];
 
             for (int i = 0; i < _bodyColliders.Length; i++) _bodyColliderStates[i] = _bodyColliders[i].enabled;
-        }
-
-        private void TrySaveCheckpoint()
-        {
-            if (_checkpoint == null || !_checkpoint.HasPlayer) return;
-
-            Vector2 pivot = _checkpoint.Point;
-            pivot.y -= moveMotor.FeetOffsetY;
-
-            if (!_root.SaveCheckpoint(pivot)) return;
-
-            _root.Audio?.EnqueueSfx(AudioId.SaveBell);
-            _logic.ResetHealth();
-            _logic.Announce();
-
-            Vector2 pos = ViewCenter();
-            _root.Effects?.PlaySavePointSpark(pos, _savePointSparkColor);
-            _root.Effects?.Play(EffectType.DamageFlash, view, config.saveFlashTime);
-
-            _saveLockUntil = Time.fixedTime + config.saveInputLockTime;
-
-            EventBus<CheckpointActivated>.Publish(default);
         }
 
         private Vector2 ViewCenter()

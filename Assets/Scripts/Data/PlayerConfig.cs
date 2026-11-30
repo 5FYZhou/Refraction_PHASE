@@ -345,7 +345,7 @@ namespace Refraction.Data
         [Min(0f)]
         public float saveFlashTime = 0.1f;
 
-        [Tooltip("存档成功后玩家不响应输入的时长（秒）：从存档成功那一刻起算，期间移动、跳跃、攻击、反转、存档全部停住，刚体与重力照常。\n0 表示不锁输入（会有连按存两次的风险）。")]
+        [Tooltip("存档成功后玩家不响应输入的时长（秒）：从存档成功那一刻起算，期间移动、跳跃、攻击、反转、存档全部停住，刚体与重力照常。\n0 表示不锁输入。")]
         [Min(0f)]
         public float saveInputLockTime = 0.5f;
 

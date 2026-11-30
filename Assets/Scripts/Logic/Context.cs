@@ -17,7 +17,7 @@ namespace Refraction.Logic
 
         public readonly bool ChargePressed;
 
-        public readonly bool SavePressed;
+        public readonly bool InteractPressed;
 
         public readonly bool ReversePressed;
 
@@ -27,7 +27,7 @@ namespace Refraction.Logic
         /// <summary>地图键按住：表现层显隐真值</summary>
         public readonly bool MapHeld;
 
-        public InputSnapshot(Vector2 move, bool jump, bool dash, bool jumpHeld, bool crouchHeld, bool attack, bool chargePressed, bool savePressed = false, bool reversePressed = false, bool attackHeld = false, bool mapHeld = false)
+        public InputSnapshot(Vector2 move, bool jump, bool dash, bool jumpHeld, bool crouchHeld, bool attack, bool chargePressed, bool interactPressed = false, bool reversePressed = false, bool attackHeld = false, bool mapHeld = false)
         {
             this.Move = move;
             this.Jump = jump;
@@ -36,7 +36,7 @@ namespace Refraction.Logic
             this.CrouchHeld = crouchHeld;
             this.Attack = attack;
             this.ChargePressed = chargePressed;
-            this.SavePressed = savePressed;
+            this.InteractPressed = interactPressed;
             this.ReversePressed = reversePressed;
             this.AttackHeld = attackHeld;
             this.MapHeld = mapHeld;
