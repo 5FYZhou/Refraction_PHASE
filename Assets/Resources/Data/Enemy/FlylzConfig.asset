@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a5605d232f20cfa4997c34f595338248, type: 3}
   m_Name: FlylzConfig
   m_EditorClassIdentifier: 
-  moveSpeed: 10
-  moveAcceleration: 50
-  moveDeceleration: 60
-  turnAcceleration: 80
+  moveSpeed: 5
+  moveAcceleration: 20
+  moveDeceleration: 20
+  turnAcceleration: 10
   externalDeceleration: 40
-  maxHealth: 1000
+  maxHealth: 1800
   invulnerableTime: 0
   flashTime: 0.12
   KnockbackDecay: 30
@@ -28,7 +28,7 @@ MonoBehaviour:
   decideInterval: 0.6
   phase2HealthRatio: 0.5
   phase2DecideScale: 0.6
-  phase2ApproachScale: 1.4
+  phase2ApproachScale: 1.35
   observeTimeMin: 1
   observeTimeMax: 1.5
   observeDriftSpeed: 0.5
@@ -40,38 +40,38 @@ MonoBehaviour:
   dashTime: 0.25
   dashAttackRadius: 1.6
   dashRecoverTime: 0.8
-  slashWindupTime: 0.35
+  slashWindupTime: 0.25
   slashCount: 3
   slashSpeed: 22
-  slashRecoverTime: 0.25
+  slashRecoverTime: 0.12
   slashCooldown: 6
-  reboundCooldown: 2
-  reboundBulletCount: 3
-  reboundSpawnRadius: 1.5
+  reboundCooldown: 0.8
+  reboundBulletCount: 5
+  reboundSpawnRadius: 3
   fanWindupTime: 0.6
-  fanDuration: 1.5
-  fanAngle: 60
-  fanInterval: 0.12
+  fanDuration: 3
+  fanAngle: 50
+  fanInterval: 0.1
   fanLockInterval: 0.5
   fanRecoverTime: 0.6
   fanCooldown: 5
   blinkRepeats: 3
-  blinkRadius: 3
-  blinkWindupTime: 0.3
+  blinkRadius: 10
+  blinkWindupTime: 0.25
   blinkRecoverTime: 0.25
   blinkCooldown: 7
   summonWindupTime: 1
-  summonRadius: 4
-  summonCount: 2
-  summonLimit: 4
+  summonRadius: 6
+  summonCount: 1
+  summonLimit: 3
   summonRecoverTime: 0.6
   summonCooldown: 8
-  bulletSpeed: 12
-  bulletDamage: 1
+  bulletSpeed: 6
+  bulletDamage: 5
   bulletKnockback: 6
   contactDamage: 1
   contactInterval: 1
-  contactKnockback: 8
+  contactKnockback: 12
   introTime: 1.2
   introShakeIntensity: 0.8
   introShakeTime: 0.5
