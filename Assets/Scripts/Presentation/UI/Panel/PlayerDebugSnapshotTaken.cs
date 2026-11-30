@@ -29,6 +29,9 @@ namespace Refraction.Presentation.UI
 
         public readonly int MaxPolarity;
 
+        /// <summary>编辑器调试无敌是否开启（Y 键翻转）</summary>
+        public readonly bool Invincible;
+
         public PlayerDebugSnapshotTaken(
             Vector2 frameStartVelocity,
             Vector2 ledgerVelocity,
@@ -39,7 +42,8 @@ namespace Refraction.Presentation.UI
             PostureStateTag posture,
             AttackStateTag attack,
             int polarity,
-            int maxPolarity)
+            int maxPolarity,
+            bool invincible)
         {
             FrameStartVelocity = frameStartVelocity;
             LedgerVelocity = ledgerVelocity;
@@ -51,6 +55,7 @@ namespace Refraction.Presentation.UI
             Attack = attack;
             Polarity = polarity;
             MaxPolarity = maxPolarity;
+            Invincible = invincible;
         }
     }
 }

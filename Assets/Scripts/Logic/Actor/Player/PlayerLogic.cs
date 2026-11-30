@@ -72,6 +72,10 @@ namespace Refraction.Logic.Actor
         /// <summary>地图态中：地面按住地图键</summary>
         public bool MapOpen { get; private set; }
 
+        public bool Invincible { get; private set; }
+
+        public void ToggleInvincible() => Invincible = !Invincible;
+
         public float MoveX => _moveX;
 
         public PostureStateTag PostureTag => _postureGroup.Current;
@@ -410,6 +414,11 @@ namespace Refraction.Logic.Actor
             Damage hit = d.Source == DamageSource.EnemyBullet
                 ? new Damage(_config.destruction, d.Source, d.Direction, d.KnockbackSpeed)
                 : d;
+
+            // 无敌整下吞掉：不扣血也不播表现，返 true 让间隔门禁记账
+            if (Invincible && IsAlive
+                && !Conditions.IsInvulnerable && !Conditions.IsDashInvulnerable)
+                return true;
 
             if (!base.TakeDamage(in hit)) return false;
 

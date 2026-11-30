@@ -17,8 +17,8 @@ MonoBehaviour:
   moveDeceleration: 60
   turnAcceleration: 80
   externalDeceleration: 40
-  maxHealth: 3
-  invulnerableTime: 0.4
+  maxHealth: 1000
+  invulnerableTime: 0
   flashTime: 0.12
   KnockbackDecay: 30
   enableGravity: 0

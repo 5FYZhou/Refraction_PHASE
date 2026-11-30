@@ -338,7 +338,8 @@ namespace Refraction.Presentation.Actor
                 _logic.PostureTag,
                 _logic.AttackTag,
                 _logic.Polarity,
-                _logic.MaxPolarity));
+                _logic.MaxPolarity,
+                _logic.Invincible));
 
             // 掉血到 0：进入死亡演出，等 CombatRoot 走完再复活
             if (!_logic.IsAlive)
@@ -562,6 +563,15 @@ namespace Refraction.Presentation.Actor
         public void RenderTick(float deltaTime)
         {
             if (!_attached) return;
+
+#if UNITY_EDITOR
+            if (UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.yKey.wasPressedThisFrame)
+            {
+                _logic.ToggleInvincible();
+                Debug.Log($"[PlayerController] 调试无敌：{(_logic.Invincible ? "开" : "关")}");
+            }
+#endif
 
             if (_dead)
             {

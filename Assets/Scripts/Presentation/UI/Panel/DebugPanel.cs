@@ -119,6 +119,7 @@ namespace Refraction.Presentation.UI
                     .Append("\n姿态 ").Append(snapshot.Posture.ToString())
                     .Append("\n攻击 ").Append(snapshot.Attack.ToString())
                     .Append("\n血量：").Append(_curHealth).Append('/').Append(_maxHealth)
+                    .Append("\n无敌 ").Append(snapshot.Invincible ? "开" : "关")
                     .Append("\n极性：").Append(snapshot.Polarity).Append('/').Append(snapshot.MaxPolarity);
 
             _text.SetText(_builder);
