@@ -209,5 +209,12 @@ namespace Refraction.Data
 
         [Tooltip("闪白颜色，默认纯白；本身的不透明度会与淡入淡出相乘。")]
         public Color flashColor = Color.white;
+
+        [Header("音频")]
+        [Tooltip("一阶段 BGM：玩家走进战斗区开演那一帧切；None = 不动当前 BGM。")]
+        public AudioId phase1Bgm = AudioId.BgmBoss1;
+
+        [Tooltip("二阶段 BGM：跌破血量阈值时切；None = 不动当前 BGM。")]
+        public AudioId phase2Bgm = AudioId.BgmBoss1Phase2;
     }
 }

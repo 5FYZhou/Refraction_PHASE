@@ -219,7 +219,16 @@ namespace Refraction.Presentation.Actor
 
             _awaitingIntro = false;
 
+            PlayBgm(config.phase1Bgm);
+
             BeginIntro();
+        }
+
+        private void PlayBgm(AudioId id)
+        {
+            if (id == AudioId.None) return;
+
+            Root?.Audio?.EnqueueBgm(id, false);
         }
 
         /// <summary>出场演出：震屏 + 粒子；二阶段再演一次也走这里，只是不锁玩家</summary>
@@ -245,16 +254,19 @@ namespace Refraction.Presentation.Actor
 
             if (config.phase2IntroTime <= 0f)
             {
-                Root?.Audio?.EnqueueBgm(AudioId.BgmBoss1Phase2, false);
+                PlayBgm(config.phase2Bgm);
                 return;
             }
 
             ShakeCamera(config.phase2ShakeIntensity, config.phase2ShakeTime);
             Root?.Combat?.LockMeetBoss(config.phase2IntroTime);
 
-            Root?.Audio?.StopBgm();
+            if (config.phase2Bgm != AudioId.None)
+            {
+                Root?.Audio?.StopBgm();
 
-            _phase2BgmPending = true;
+                _phase2BgmPending = true;
+            }
 
             BeginPerform(config.phase2IntroTime);
         }
@@ -496,7 +508,7 @@ namespace Refraction.Presentation.Actor
             {
                 _phase2BgmPending = false;
 
-                Root?.Audio?.EnqueueBgm(AudioId.BgmBoss1Phase2, false);
+                PlayBgm(config.phase2Bgm);
             }
         }
 

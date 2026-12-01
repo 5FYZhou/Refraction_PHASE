@@ -128,7 +128,7 @@
 - 眩晕：需求里提到"眩晕结束进决策"，当前没有眩晕来源，状态组里也没有对应出口。
 - 二阶段只多一次出场演出，没有额外技能，其余仍是决策间隔与逼近速度两个倍率。
 - 召唤不区分小怪归属：上限只算这只 Boss 自己召出来的，场上其它小怪不算。
-- 演出是粒子 + 关碰撞 + 震屏 + 锁玩家：镜头对焦、BGM 切换还没接。
+- 演出是粒子 + 关碰撞 + 震屏 + 锁玩家：镜头对焦还没接；BGM 见下面十二节的一阶段 / 二阶段两条。
 
 ## 十一、Boss 房（出场与收场）
 
@@ -184,6 +184,8 @@
 | 二阶段演出 | `MmflyConfig.phase2IntroTime` | 跌破血量阈值时再演一次：Boss 与小怪都停、玩家锁输入；0 = 不演 |
 | 二阶段震屏 | `MmflyConfig.phase2ShakeIntensity` / `phase2ShakeTime` | 与出场 / 死亡各一组，互不影响；0 表示不震 |
 | 演出粒子 | 控制器 `performanceEffectPrefab`，留空退回 `Resources/Effects/BossRoar` | 在 `Top` 与 `Bottom` 的中点播放，寿命 = 演出时长 |
+| 一阶段 BGM | `MmflyConfig.phase1Bgm`（默认 `BgmBoss1`） | `PlayIntro()` 里切，`None` = 不动当前 BGM |
+| 二阶段 BGM | `MmflyConfig.phase2Bgm`（默认 `BgmBoss1Phase2`） | 跌破阈值时切；二阶段有演出就先停 BGM、演完再切，`None` = 不切也不停 |
 
 - **开关拆成两步**：`Active(bool on)` 只管显形 / 收起（显形时碰撞与执行器是关着的），`PlayIntro()` 才开始演出。
   装配（`Assemble` 末尾）就把碰撞与 `MoveMotor` 关掉，所以场景里处于激活态的 Boss 在开战前也是一具不会动、打不动的桩。

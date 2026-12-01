@@ -246,7 +246,16 @@ namespace Refraction.Presentation.Actor
 
             _awaitingIntro = false;
 
+            PlayBgm(config.phase1Bgm);
+
             BeginIntro();
+        }
+
+        private void PlayBgm(AudioId id)
+        {
+            if (id == AudioId.None) return;
+
+            Root?.Audio?.EnqueueBgm(id, false);
         }
 
         /// <summary>出场演出：震屏 + 粒子；0 时长直接放开</summary>
@@ -422,7 +431,7 @@ namespace Refraction.Presentation.Actor
             {
                 _phase2Played = true;
 
-                Root?.Audio?.EnqueueBgm(AudioId.BgmBoss1Phase2, false);
+                PlayBgm(config.phase2Bgm);
 
                 BeginPhase2Intro();
             }

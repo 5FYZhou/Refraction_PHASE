@@ -252,8 +252,6 @@ namespace Refraction.Presentation.Combat
 
             _fightBoss.PlayIntro();
 
-            _root?.Audio?.EnqueueBgm(AudioId.BgmBoss1, false);
-
             LockMeetBoss(_fightBoss.IntroTime);
 
             return true;

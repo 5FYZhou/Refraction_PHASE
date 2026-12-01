@@ -239,6 +239,13 @@ namespace Refraction.Data
         [Min(0f)]
         public float phase2ShakeTime = 0.5f;
 
+        [Header("音频")]
+        [Tooltip("一阶段 BGM：玩家走进战斗区开演那一帧切；None = 不动当前 BGM。")]
+        public AudioId phase1Bgm = AudioId.BgmBoss1;
+
+        [Tooltip("二阶段 BGM：跌破血量阈值时切；None = 不动当前 BGM。")]
+        public AudioId phase2Bgm = AudioId.BgmBoss1Phase2;
+
         /// <summary>一处开火的三个数值：三个技能各配一份，互不影响</summary>
         [System.Serializable]
         public struct Bullet

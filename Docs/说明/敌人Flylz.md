@@ -57,6 +57,8 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
 - 三段演出（出场 / 二阶段 / 死亡）与 Mmfly 同构：关碰撞 + 停 `MoveMotor` + BossRoar 粒子 + 各自一组震屏；
   出场与二阶段会锁玩家输入（`CombatRoot.LockMeetBoss`），演出期间小怪一起冻住。
 - 装配结束就把碰撞与执行器关掉，所以场景里处于激活态也只是一具桩，等 `Active(true)` → `PlayIntro()`。
+- BGM 跟 Mmfly 一样配在 SO 上：`FlylzConfig.phase1Bgm` 在 `PlayIntro()` 里切，`phase2Bgm` 在跌破阈值那一帧切；
+  填 `None` 表示不动当前 BGM（二阶段也就不会先停掉再等演完）。
 
 ## 五、装配清单（编辑器）
 
