@@ -46,6 +46,16 @@ namespace Refraction.Presentation.Actor
         [SerializeField]
         private Vector2 bulletMuzzle = Vector2.zero;
 
+        [Header("位移范围攻击")]
+        [Tooltip("攻击范围的闪色（半透明网格）：只在攻击段亮，随黑白形态不变。")]
+        [SerializeField]
+        private Color rangeFlashColor = new(1f, 0.15f, 0.15f, 0.45f);
+
+        [Tooltip("闪一下的淡出时长（秒）：0 = 攻击段内一直亮着。")]
+        [Min(0f)]
+        [SerializeField]
+        private float rangeFlashTime = 0.25f;
+
         [Tooltip("死亡演出粒子（BossDie）的颜色：直接覆盖粒子自带颜色，随黑白形态取反。")]
         [SerializeField]
         private Color bossDieColor = Color.white;
@@ -129,6 +139,7 @@ namespace Refraction.Presentation.Actor
 
         private const string ReboundChildName = "ReboundCollider";
         private const string AttackChildName = "AttackBox";
+        private const string BlackAttackChildName = "BlackAttackCollider";
         private const string ViewChildName = "View";
         private const string TopChildName = "Top";
         private const string BottomChildName = "Bottom";
@@ -147,6 +158,9 @@ namespace Refraction.Presentation.Actor
         private Transform _bottom;
         private Collider2D[] _colliders;
         private Collider2D _attackBox;
+        private AttackRangeView _attackRange;
+        private Quaternion _attackBoxHome = Quaternion.identity;
+        private Vector3 _attackBoxHomePos;
         private bool _bodyOn;
         private float _performLeft;
         private bool _awaitingIntro;
@@ -214,6 +228,7 @@ namespace Refraction.Presentation.Actor
             _logic?.Dispose();
             _minions?.Clear();
             _reboundFlash?.Dispose();
+            _attackRange?.Dispose();
         }
 
         /// <summary>战斗根的唯一开关：开 = 复位到出生状态再显形，关 = 收起；重打也走这里</summary>
@@ -404,7 +419,7 @@ namespace Refraction.Presentation.Actor
 
             _top = transform.Find(TopChildName);
             _bottom = transform.Find(BottomChildName);
-            _colliders = GetComponentsInChildren<Collider2D>(true);
+            _colliders = BodyColliders();
 
             _spawn = new EnemySpawnState(
                 EnemyKind.Flylz,
@@ -441,6 +456,7 @@ namespace Refraction.Presentation.Actor
             SyncAttackBox();
 
             _reboundFlash?.Tick(deltaTime);
+            _attackRange?.Tick(deltaTime);
         }
 
         /// <summary>死亡即回收：死亡音在自己这里放，EnemyMgr 已经收不到这只 Boss 了</summary>
@@ -508,7 +524,7 @@ namespace Refraction.Presentation.Actor
             SyncAttackBox();
         }
 
-        /// <summary>攻击盒只在位移范围攻击的攻击段打开：盒子按 dashAttackRadius 撑开，平时关着免得白蹭伤害</summary>
+        /// <summary>攻击盒只在位移范围攻击的攻击段打开：默认朝右，按锁定角绕本体原点转（不是盒子自己的 pivot），平时关着免得白蹭伤害</summary>
         private void SyncAttackBox()
         {
             if (_attackBox == null) return;
@@ -518,6 +534,25 @@ namespace Refraction.Presentation.Actor
             if (_attackBox.enabled == on) return;
 
             _attackBox.enabled = on;
+
+            Transform box = _attackBox.transform;
+
+            if (on)
+            {
+                Quaternion spin = Quaternion.Euler(0f, 0f, _lockedViewAngle);
+
+                box.localRotation = _attackBoxHome * spin;
+                box.localPosition = spin * _attackBoxHomePos;
+
+                _attackRange?.Flash(rangeFlashTime);
+
+                return;
+            }
+
+            box.localRotation = _attackBoxHome;
+            box.localPosition = _attackBoxHomePos;
+
+            _attackRange?.Hide();
         }
 
         /// <summary>演出粒子放在 Top 与 Bottom 的中点：吃特效模块的资源与实例，这里只给位置</summary>
@@ -698,30 +733,60 @@ namespace Refraction.Presentation.Actor
         }
 
         /// <summary>攻击盒按参战半径撑开：盒子在预制体里只提供组件与位置，尺寸归配置管</summary>
+        /// <summary>位移范围攻击的判定盒：优先 BlackAttackCollider（多边形原样用），没有才退回 AttackBox</summary>
+        /// <remarks>所有 AttackBox 的碰撞体在这里一刀切关掉：整体开关不管它们，常开就等于常驻伤害</remarks>
         private void CacheAttackBox()
         {
-            Transform child = transform.Find(AttackChildName);
+            Transform black = transform.Find(BlackAttackChildName);
 
-            if (child == null)
-            {
-                Debug.LogWarning($"[FlylzController] 找不到 {AttackChildName} 子物体：位移范围攻击不会造成伤害。");
-                return;
-            }
-
-            _attackBox = child.GetComponent<Collider2D>();
+            if (black != null && black.GetComponent<AttackBox>() != null) _attackBox = black.GetComponent<Collider2D>();
 
             if (_attackBox == null)
             {
-                Debug.LogWarning($"[FlylzController] {AttackChildName} 上没有 Collider2D：位移范围攻击不会造成伤害。");
-                return;
+                Transform child = transform.Find(AttackChildName);
+
+                _attackBox = child != null ? child.GetComponent<Collider2D>() : null;
             }
 
-            float radius = Mathf.Max(0.05f, config.dashAttackRadius);
+            _attackRange = new AttackRangeView(
+                black != null ? black.GetComponent<Collider2D>() : _attackBox,
+                rangeFlashColor);
 
-            if (_attackBox is CircleCollider2D circle) circle.radius = radius;
-            else if (_attackBox is BoxCollider2D box) box.size = Vector2.one * (radius * 2f);
+            AttackBox[] boxes = GetComponentsInChildren<AttackBox>(true);
 
-            _attackBox.enabled = false;
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                Collider2D box = boxes[i].GetComponent<Collider2D>();
+
+                if (box != null) box.enabled = false;
+            }
+
+            if (_attackBox == null) Debug.LogWarning($"[FlylzController] 找不到 {BlackAttackChildName} / {AttackChildName}：位移范围攻击不会造成伤害。");
+
+            // 新建的多边形盒预制体里没排层，不排就会把自己召的小怪一起打
+            if (_attackBox == null) return;
+
+            _attackBox.excludeLayers = EnemyColliderConfig.Default.EnemyMask;
+            _attackBoxHome = _attackBox.transform.localRotation;
+            _attackBoxHomePos = _attackBox.transform.localPosition;
+        }
+
+        /// <summary>攻击盒不参与身体整体开关，否则演出结束那一下会把它们一起点亮</summary>
+        private Collider2D[] BodyColliders()
+        {
+            Collider2D[] all = GetComponentsInChildren<Collider2D>(true);
+            int count = 0;
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].GetComponent<AttackBox>() != null) continue;
+
+                all[count++] = all[i];
+            }
+
+            System.Array.Resize(ref all, count);
+
+            return all;
         }
 
         /// <summary>三个开火技能各建一个发射器：预制体不同就是不同的池与外观，别共用一个</summary>

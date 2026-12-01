@@ -45,13 +45,18 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
 - 召唤出的小怪永久存在直到死亡；场上数量到 `summonLimit` 时该技能不进池。
 - 闪现落点夹进控制器画的长方形（`blinkAreaOffset` / `blinkAreaSize`，Scene 里绿框）：**装配那一刻**折算成世界矩形，
   之后不跟 Boss 漂移，所以 `blinkRepeats` 连闪几次也出不去；尺寸填 0 表示不限制。落在墙里不管。
-- 位移范围攻击的两次「范围伤害」共用同一个攻击盒（按 `dashAttackRadius` 撑开），受 `contactInterval` 限制，
+- 位移范围攻击的两次「范围伤害」共用同一个攻击盒（`BlackAttackCollider` 的形状），受 `contactInterval` 限制，
   所以贴身时间够长才会被判定两次，别把它当成精确的两段判定。
 
 ## 四、表现与演出
 
-- 攻击盒：子物体 `AttackBox`（带 `Collider2D` + `AttackBox` 组件），`Assemble` 时按 `dashAttackRadius` 撑开，
-  平时关着，只在 `FlylzLogic.AttackWindow` 为真的攻击段打开——**不要**在预制体里把它设成常开。
+- 攻击盒：用子物体 `BlackAttackCollider`（多边形 `PolygonCollider2D` + `AttackBox`，形状就是判定范围，不按半径撑开）；
+  没有它才退回旧的 `AttackBox`（预制体里多大就多大）。默认朝右摆，攻击段打开时按锁定角**绕本体原点**转
+  （`localPosition` 一起被转，所以盒子挂在偏离原点的位置也不会转偏；根节点翻号时同样走 `180 − 角`），
+  两种都只在 `FlylzLogic.AttackWindow` 为真的攻击段打开，
+  **不要**在预制体里设成常开——常开等于常驻伤害（其他 AttackBox 一律在装配时强制关掉，也不参与身体开关）。
+- 攻击范围可视化：从判定盒的真实碰撞形状生成半透明网格（子物体 `RangeFlash`），攻击段亮起红色、按 `rangeFlashTime` 淡出；
+  颜色与时长是控制器上的 `rangeFlashColor` / `rangeFlashTime`（0 = 攻击段内常亮）。
 - View：`View` 子物体按锁定角转 z，不夹取（360°）；根节点 `scale.x` 翻号时本地角按 `180 − 角` 反算。
 - 召唤前摇：View 抖动 + 颜色按固定频率闪，逻辑层只给 `SummonWarning`。
 - 三段演出（出场 / 二阶段 / 死亡）与 Mmfly 同构：关碰撞 + 停 `MoveMotor` + BossRoar 粒子 + 各自一组震屏；
@@ -69,7 +74,8 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
    - `fanBulletPrefab` / `blinkBulletPrefab` / `reboundBulletPrefab`、`bulletMuzzle`、`minionMantisPrefab` / `minionWarriorPrefab`、`minionBlockMask`
    - 七个范围（idealDistance / dashRange / slashRange / fanRange / blinkRange / summonRange / summonRadius）
    - `viewRoot`（留空按名字找 `View`）、`Top` / `Bottom`（演出粒子中点）
-3. 子物体：`ReboundCollider`（`Is Trigger`，加 `FlylzRebound` 由代码自动挂）、`AttackBox`（`CircleCollider2D` + `AttackBox` 组件）。
+3. 子物体：`ReboundCollider`（`Is Trigger`，加 `FlylzRebound` 由代码自动挂）、`BlackAttackCollider`（多边形 `Collider2D` + `AttackBox` 组件，位移范围攻击的判定形状）；
+   没有 `BlackAttackCollider` 时才退回旧的 `AttackBox`（预制体里多大就多大）。
 4. Boss 房：把这只 Boss 拖到 `BossRoom.boss`；一种 Boss 一轮只打一次，`bossType` 别和别的 Boss 填重。
 
 ## 六、尚未实现

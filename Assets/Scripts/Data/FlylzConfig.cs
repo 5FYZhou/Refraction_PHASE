@@ -62,10 +62,6 @@ namespace Refraction.Data
         [Min(0f)]
         public float dashTime = 0.25f;
 
-        [Tooltip("攻击范围（单位，半径）：攻击盒按它撑开，位移前与位移后各判一次。")]
-        [Min(0f)]
-        public float dashAttackRadius = 1.6f;
-
         [Tooltip("后摇时长（秒）：不移动、不锁定玩家，可被攻击。")]
         [Min(0f)]
         public float dashRecoverTime = 0.8f;

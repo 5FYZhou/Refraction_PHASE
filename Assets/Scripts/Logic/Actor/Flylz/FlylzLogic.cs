@@ -75,9 +75,7 @@ namespace Refraction.Logic.Actor
 
         public float ApproachSway => _config.approachSway;
 
-        public float DashAttackRadius => _config.dashAttackRadius;
-
-        /// <summary>位移范围攻击的攻击段：表现层按它开关那个按 dashAttackRadius 撑开的攻击盒</summary>
+        /// <summary>位移范围攻击的攻击段：表现层据它开关 BlackAttackCollider</summary>
         public bool AttackWindow => CurrentTag == FlylzStateTag.DashSweep && Phase == FlylzSkillPhase.Strike;
 
         /// <summary>下一个要切的状态：状态自己写完，状态组取走后清零</summary>
