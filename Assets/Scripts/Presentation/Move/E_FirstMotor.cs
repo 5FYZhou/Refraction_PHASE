@@ -138,8 +138,8 @@ namespace Refraction.Presentation
                 return;
             }
 
-            Vector2 size = ReadColliderSize(bodyCollider);
-            Vector2 offset = ReadColliderOffset(bodyCollider);
+            Vector2 size = BodyProbe.ColliderSize(bodyCollider);
+            Vector2 offset = BodyProbe.ColliderOffset(bodyCollider);
 
             Transform bodyT = bodyCollider.transform;
             float childScaleY = Mathf.Abs(bodyT.lossyScale.y);
@@ -155,28 +155,6 @@ namespace Refraction.Presentation
                 : size.y * childScaleY;
         }
 
-        private static Vector2 ReadColliderSize(Collider2D col)
-        {
-            switch (col)
-            {
-                case CapsuleCollider2D capsule: return capsule.size;
-                case BoxCollider2D box: return box.size;
-                case CircleCollider2D circle: return Vector2.one * (circle.radius * 2f);
-                default: return Vector2.one;
-            }
-        }
-
-        private static Vector2 ReadColliderOffset(Collider2D col)
-        {
-            switch (col)
-            {
-                case CapsuleCollider2D capsule: return capsule.offset;
-                case BoxCollider2D box: return box.offset;
-                case CircleCollider2D circle: return circle.offset;
-                default: return Vector2.zero;
-            }
-        }
-
         /// <summary>脚底世界高度：基准取刚体而不是 transform，贴地写的是刚体，Transform 要等物理步结束才跟上</summary>
         private float FeetWorldY() =>
             feetRef != null ? feetRef.position.y : Body.position.y + _feetOffset;
@@ -186,90 +164,22 @@ namespace Refraction.Presentation
         {
             if (bodyCollider == null) return false;
 
-            Vector2 center = new(Body.position.x, FeetWorldY() + groundProbe.lift + groundProbe.radius);
-            float travel = groundProbe.lift + groundProbe.distance;
-
-            int count = Physics2D.CircleCastNonAlloc(
-                center,
-                groundProbe.radius,
-                Vector2.down,
-                _hits,
-                travel,
-                groundProbe.layerMask);
-
-            float minUp = Mathf.Cos(groundProbe.maxSlopeAngle * Mathf.Deg2Rad);
-            float nearest = float.MaxValue;
-            bool found = false;
-
-            for (int i = 0; i < count; i++)
+            if (!BodyProbe.Ground(
+                    Body.position, FeetWorldY(), groundProbe, transform, _hits,
+                    out _, out float gap))
             {
-                RaycastHit2D hit = _hits[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-                if (hit.collider.transform.IsChildOf(transform)) continue;
-                if (Vector2.Dot(hit.normal, Vector2.up) < minUp) continue;
-                if (hit.distance >= nearest) continue;
-
-                nearest = hit.distance;
-                found = true;
+                return false;
             }
 
-            if (!found) return false;
-
-            SettleOnGround(nearest - groundProbe.lift);
+            BodyProbe.Settle(Body, gap, groundSkin, snapDeadZone, snapToGround, Config.enableGravity);
             return true;
-        }
-
-        private void SettleOnGround(float gap)
-        {
-            if (!snapToGround) return;
-
-            float error = gap - groundSkin;   // 正=悬空要下移，负=陷入要上抬
-
-            if (Mathf.Abs(error) > snapDeadZone)
-            {
-                Vector2 pos = Body.position;
-                pos.y -= error;
-                Body.position = pos;
-            }
-
-            if (Config.enableGravity && Body.velocity.y != 0f)
-            {
-                Vector2 velocity = Body.velocity;
-                Body.velocity = new Vector2(velocity.x, 0f);
-            }
         }
 
         protected override bool SampleWall(int side)
         {
             if (bodyCollider == null) return false;
 
-            Vector2 origin = (Vector2)Body.position + new Vector2(wallProbe.origin.x * side, wallProbe.origin.y);
-            Vector2 dir = new(side, 0f);
-            Vector2 size = new(wallProbe.radius * 2f, Mathf.Max(wallProbe.height, wallProbe.radius * 2f));
-
-            int count = Physics2D.CapsuleCastNonAlloc(
-                origin,
-                size,
-                CapsuleDirection2D.Vertical,
-                0f,
-                dir,
-                _hits,
-                wallProbe.distance,
-                wallProbe.layerMask);
-
-            float minFacing = Mathf.Cos(wallProbe.maxTiltAngle * Mathf.Deg2Rad);
-
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit2D hit = _hits[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-                if (hit.collider.transform.IsChildOf(transform)) continue;
-                if (Vector2.Dot(hit.normal, -dir) < minFacing) continue;
-
-                return true;
-            }
-
-            return false;
+            return BodyProbe.Wall(Body.position, side, wallProbe, transform, _hits, out _);
         }
 
         /// <summary>探悬崖：脚底前方这个深度内没有任何朝上的面就算悬崖，平台侧壁不算</summary>
@@ -277,31 +187,9 @@ namespace Refraction.Presentation
         {
             if (bodyCollider == null) return false;
 
-            Vector2 origin = new(
-                Body.position.x + ledgeAhead * side,
-                FeetWorldY() + groundProbe.lift + ledgeRadius);
-
-            int count = Physics2D.CircleCastNonAlloc(
-                origin,
-                ledgeRadius,
-                Vector2.down,
-                _hits,
-                groundProbe.lift + ledgeDepth,
-                groundProbe.layerMask);
-
-            float minUp = Mathf.Cos(groundProbe.maxSlopeAngle * Mathf.Deg2Rad);
-
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit2D hit = _hits[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-                if (hit.collider.transform.IsChildOf(transform)) continue;
-                if (Vector2.Dot(hit.normal, Vector2.up) < minUp) continue;
-
-                return false;
-            }
-
-            return true;
+            return BodyProbe.Ledge(
+                Body.position, FeetWorldY(), side, groundProbe,
+                ledgeAhead, ledgeDepth, ledgeRadius, transform, _hits);
         }
 
         private void OnDrawGizmosSelected()
@@ -309,54 +197,9 @@ namespace Refraction.Presentation
             Vector2 basePos = Application.isPlaying ? Body.position : (Vector2)transform.position;
             float feetY = feetRef != null ? feetRef.position.y : basePos.y + _feetOffset;
 
-            Vector2 start = new(basePos.x, feetY + groundProbe.lift + groundProbe.radius);
-            Vector2 end = start + Vector2.down * (groundProbe.lift + groundProbe.distance);
-
-            Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.95f);
-            Gizmos.DrawWireSphere(start, groundProbe.radius);
-            Gizmos.DrawWireSphere(end, groundProbe.radius);
-            Gizmos.DrawLine(start, end);
-
-            float r = wallProbe.radius;
-            float h = Mathf.Max(wallProbe.height, r * 2f);
-            float halfStraight = (h - r * 2f) * 0.5f;
-
-            Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.95f);
-
-            foreach (int side in new[] { -1, 1 })
-            {
-                Vector2 origin = basePos + new Vector2(wallProbe.origin.x * side, wallProbe.origin.y);
-                Vector2 dir = new(side, 0f);
-                Vector2 tip = origin + dir * wallProbe.distance;
-
-                DrawWireCapsule(origin, r, halfStraight);
-                DrawWireCapsule(tip, r, halfStraight);
-                Gizmos.DrawLine(origin, tip);
-            }
-
-            Gizmos.color = new Color(1f, 0.4f, 0.75f, 0.95f);
-
-            foreach (int side in new[] { -1, 1 })
-            {
-                Vector2 ledgeStart = new(basePos.x + ledgeAhead * side, feetY + groundProbe.lift + ledgeRadius);
-                Vector2 ledgeEnd = ledgeStart + Vector2.down * (groundProbe.lift + ledgeDepth);
-
-                Gizmos.DrawWireSphere(ledgeStart, ledgeRadius);
-                Gizmos.DrawWireSphere(ledgeEnd, ledgeRadius);
-                Gizmos.DrawLine(ledgeStart, ledgeEnd);
-            }
-        }
-
-        private static void DrawWireCapsule(Vector2 center, float radius, float halfStraight)
-        {
-            Vector2 top = center + Vector2.up * halfStraight;
-            Vector2 bottom = center + Vector2.down * halfStraight;
-
-            Gizmos.DrawWireSphere(top, radius);
-            Gizmos.DrawWireSphere(bottom, radius);
-
-            Gizmos.DrawLine(top + Vector2.left * radius, bottom + Vector2.left * radius);
-            Gizmos.DrawLine(top + Vector2.right * radius, bottom + Vector2.right * radius);
+            ProbeGizmos.Ground(groundProbe, basePos, feetY);
+            ProbeGizmos.Wall(wallProbe, basePos);
+            ProbeGizmos.Ledge(groundProbe, basePos, feetY, ledgeAhead, ledgeDepth, ledgeRadius);
         }
     }
 }

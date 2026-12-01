@@ -3,74 +3,6 @@ using UnityEngine;
 
 namespace Refraction.Presentation
 {
-    #region 物理检测参数定义
-    /// <summary>地面探测参数：圆形射线从脚下向下扫，只归表现层，逻辑层不感知</summary>
-    [System.Serializable]
-    public sealed class GroundProbeSettings
-    {
-        [Tooltip("探测圆最低点相对脚底（View/Bottom）的高度。\n留一点余量起扫：脚陷进地面几厘米时，探针不会从地面内部开始扫（那样会扫出空结果，人被判成离地）。")]
-        [Min(0f)]
-        public float lift = 0.06f;
-
-        [Tooltip("探圆半径")]
-        [Min(0.01f)]
-        public float radius = 0.42f;
-
-        [Tooltip("脚底以下多深以内还算踩地：探针最远扫到脚底下方这个距离。\n同时也是贴地吸附允许一帧拉回的最大悬空量。")]
-        [Min(0f)]
-        public float distance = 0.08f;
-
-        [Tooltip("能站立的最大坡度。倾角超过这个值的面不算地面（斜坡可以，竖直墙面不行）。")]
-        [Range(0f, 89f)]
-        public float maxSlopeAngle = 50f;
-
-        [Tooltip("地面所在的层。")]
-        public LayerMask layerMask = ~0;
-    }
-
-    /// <summary>墙面探测参数：胶囊射线沿朝向扫，origin.x 与扫描方向都随朝向镜像，少镜像一边就只剩单向探墙</summary>
-    [System.Serializable]
-    public sealed class WallProbeSettings
-    {
-        [Tooltip("探测胶囊的中心，相对角色根节点的偏移。\nx 随角色朝向镜像")]
-        public Vector2 origin = Vector2.zero;
-
-        [Tooltip("胶囊半径")]
-        [Min(0.01f)]
-        public float radius = 0.28f;
-
-        [Tooltip("胶囊总高。建议小于角色身高，否则下滑时会刮到地面误判成墙。")]
-        [Min(0.02f)]
-        public float height = 0.8f;
-
-        [Tooltip("沿角色面向方向探查的距离。")]
-        [Min(0f)]
-        public float distance = 0.06f;
-
-        [Tooltip("墙面法线与朝向方向允许的最大夹角。\n超过这个角度的面（斜坡、地面）不算墙。")]
-        [Range(0f, 89f)]
-        public float maxTiltAngle = 30f;
-
-        [Tooltip("墙所在的层。")]
-        public LayerMask layerMask = ~0;
-    }
-
-    /// <summary>头顶探测参数：圆形射线从蹲姿头顶扫到站姿头顶，用来判断松开下蹲后能不能站起</summary>
-    [System.Serializable]
-    public sealed class HeadProbeSettings
-    {
-        [Tooltip("探测圆的半径。取接近身体半宽的数值，太小会漏掉窄梁，太大会在门框边上误判。")]
-        [Min(0.01f)]
-        public float radius = 0.42f;
-
-        [Tooltip("探测圆的偏移，相对蹲姿头顶（圆心已经自动抬了一个 radius，所以 0 = 圆底正好贴蹲姿头顶）。\nx 随角色朝向镜像，y 向上为正；填负数等于把起扫点往下挪，会让上端漏检。")]
-        public Vector2 offset = Vector2.zero;
-
-        [Tooltip("阻挡站立的层。玩家自己那层可以放进来，自身的碰撞体会被代码排除。")]
-        public LayerMask layerMask = ~0;
-    }
-    #endregion
-
     /// <summary>玩家移动执行器：地面/墙面/头顶探测、贴地吸附与身体压高都在这一层，逻辑层只收 WorldInfo</summary>
     public sealed class PlayerMotor : MoveMotor
     {
@@ -115,6 +47,11 @@ namespace Refraction.Presentation
         [Tooltip("起身前探头顶用的圆形射线参数。蹲姿头顶到站姿头顶之间只要有阻挡，就站不起来。")]
         [SerializeField]
         private HeadProbeSettings headProbe = new();
+
+        private static readonly Color GroundTint = new(1f, 0.85f, 0.2f, 0.95f);
+        private static readonly Color GroundedTint = new(0.2f, 1f, 0.45f, 0.95f);
+        private static readonly Color WallTint = new(0.2f, 0.75f, 1f, 0.95f);
+        private static readonly Color WallTouchTint = new(1f, 0.45f, 0.2f, 0.95f);
 
         private Vector2 _baseColliderSize;
         private Vector2 _baseColliderOffset;
@@ -204,26 +141,14 @@ namespace Refraction.Presentation
             if (bodyCollider == null) return true;
 
             float radius = headProbe.radius;
-            int mirror = FaceSign;
 
             Vector2 origin = new(
-                HeadWorldX() + headProbe.offset.x * mirror,
+                HeadWorldX() + headProbe.offset.x * FaceSign,
                 FeetWorldY() + crouchHeight + headProbe.offset.y + radius);
 
             float distance = Mathf.Max(0f, standHeight - crouchHeight);
 
-            int count = Physics2D.CircleCastNonAlloc(
-                origin, radius, Vector2.up, _hits, distance, headProbe.layerMask);
-
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit2D hit = _hits[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-                if (hit.collider.transform.IsChildOf(transform)) continue;   // 自己（碰撞体挂在子物体上的情况）
-                return false;
-            }
-
-            return true;
+            return BodyProbe.HeadClear(origin, distance, headProbe, transform, _hits);
         }
 
         /// <summary>没连线参考点才按名字找 View/Bottom 与 View/Top；改层级要连 PlayerController 一起改，那边按同一套名字找</summary>
@@ -247,8 +172,8 @@ namespace Refraction.Presentation
         {
             if (bodyCollider == null) return;
 
-            _baseColliderSize = ReadColliderSize(bodyCollider);
-            _baseColliderOffset = ReadColliderOffset(bodyCollider);
+            _baseColliderSize = BodyProbe.ColliderSize(bodyCollider);
+            _baseColliderOffset = BodyProbe.ColliderOffset(bodyCollider);
             _baseColliderBottom = _baseColliderOffset.y - _baseColliderSize.y * 0.5f;
             _bodyScale = 1f;
 
@@ -257,30 +182,8 @@ namespace Refraction.Presentation
 
             _baseBodyHeight = feetRef != null && headRef != null
                 ? Mathf.Abs(headRef.position.y - feetRef.position.y)
-                : (LocalColliderTop() - LocalColliderBottom())
+                : (BodyProbe.ColliderTop(bodyCollider, transform) - BodyProbe.ColliderBottom(bodyCollider, transform))
                   * Mathf.Abs(bodyCollider.transform.lossyScale.y);
-        }
-
-        private static Vector2 ReadColliderSize(Collider2D col)
-        {
-            switch (col)
-            {
-                case CapsuleCollider2D capsule: return capsule.size;
-                case BoxCollider2D box: return box.size;
-                case CircleCollider2D circle: return Vector2.one * (circle.radius * 2f);
-                default: return Vector2.one;
-            }
-        }
-
-        private static Vector2 ReadColliderOffset(Collider2D col)
-        {
-            switch (col)
-            {
-                case CapsuleCollider2D capsule: return capsule.offset;
-                case BoxCollider2D box: return box.offset;
-                case CircleCollider2D circle: return circle.offset;
-                default: return Vector2.zero;
-            }
         }
 
         /// <summary>脚底世界高度：基准取刚体而非 transform——贴地写的是刚体，Transform 要等物理步结束才跟上，混用会拿上一帧身体纠偏</summary>
@@ -306,11 +209,12 @@ namespace Refraction.Presentation
 
             Transform body = bodyCollider.transform;
             float rootScaleY = Mathf.Abs(transform.lossyScale.y);
+            float bottomLocal = BodyProbe.ColliderBottom(bodyCollider, transform);
 
-            if (body == transform) return LocalColliderBottom() * rootScaleY;
+            if (body == transform) return bottomLocal * rootScaleY;
 
             return body.localPosition.y * rootScaleY
-                 + LocalColliderBottom() * Mathf.Abs(body.lossyScale.y);
+                 + bottomLocal * Mathf.Abs(body.lossyScale.y);
         }
 
         private void WarnBodyShape()
@@ -328,156 +232,24 @@ namespace Refraction.Presentation
         /// <summary>探地面并贴回：探针把脚下 0.08 内都算踩地，物理静止间隙只有 0.005，不贴就悬在半空且越跳越矮</summary>
         protected override bool SampleGround()
         {
-            _grounded = ProbeGround();
+            _grounded = BodyProbe.Ground(
+                Body.position, FeetWorldY(), groundProbe, transform, _hits,
+                out _groundHit, out _groundGap);
 
-            if (_grounded) SettleOnGround();
+            if (_grounded)
+            {
+                BodyProbe.Settle(Body, _groundGap, groundSkin, snapDeadZone, snapToGround, Config.enableGravity);
+            }
 
             return _grounded;
         }
 
         protected override bool SampleWall(int side)
         {
-            _touchingWall = ProbeWall(side, out _wallHit);
+            _touchingWall = BodyProbe.Wall(Body.position, side, wallProbe, transform, _hits, out _wallHit);
             _wallSide = side;
 
             return _touchingWall;
-        }
-
-        private bool ProbeGround()
-        {
-            float feetY = FeetWorldY();
-            Vector2 center = new(Body.position.x, feetY + groundProbe.lift + groundProbe.radius);
-            float travel = groundProbe.lift + groundProbe.distance;
-
-            int count = Physics2D.CircleCastNonAlloc(
-                center,
-                groundProbe.radius,
-                Vector2.down,
-                _hits,
-                travel,
-                groundProbe.layerMask);
-
-            float minUp = Mathf.Cos(groundProbe.maxSlopeAngle * Mathf.Deg2Rad);
-            float nearest = float.MaxValue;
-            bool found = false;
-
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit2D hit = _hits[i];
-                if (hit.collider == null) continue;
-                if (Vector2.Dot(hit.normal, Vector2.up) < minUp) continue;
-                if (hit.distance >= nearest) continue;
-
-                nearest = hit.distance;
-                _groundHit = hit;
-                found = true;
-            }
-
-            if (!found) return false;
-
-            // 脚底到地面的距离：正=悬空，负=陷进地面
-            _groundGap = nearest - groundProbe.lift;
-            return true;
-        }
-
-        /// <summary>贴回地面并清零 vy：偏差在 snapDeadZone 内跳过，否则每帧瞬移会抖；只改位置与 vy，水平速度不动</summary>
-        private void SettleOnGround()
-        {
-            if (!snapToGround) return;
-
-            float error = _groundGap - groundSkin;   // 正=悬空要下移，负=陷入要上抬
-
-            if (Mathf.Abs(error) > snapDeadZone)
-            {
-                Vector2 pos = Body.position;
-                pos.y -= error;
-                Body.position = pos;
-            }
-
-            if (Config.enableGravity && Body.velocity.y != 0f)
-            {
-                Vector2 velocity = Body.velocity;
-                Body.velocity = new Vector2(velocity.x, 0f);
-            }
-        }
-
-        /// <summary>碰撞体最低点相对根节点的局部高度（未乘缩放）；未知形状退回世界包围盒，宁可差一点也别把方向算反</summary>
-        private float LocalColliderBottom()
-        {
-            switch (bodyCollider)
-            {
-                case CapsuleCollider2D capsule:
-                    float half = capsule.size.y * 0.5f;
-                    return capsule.offset.y - half;
-
-                case BoxCollider2D box:
-                    return box.offset.y - box.size.y * 0.5f;
-
-                case CircleCollider2D circle:
-                    return circle.offset.y - circle.radius;
-
-                default:
-                    return bodyCollider != null
-                        ? bodyCollider.bounds.min.y - transform.position.y
-                        : -1f;
-            }
-        }
-
-        /// <summary>碰撞体最高点相对根节点的局部高度（未乘缩放），改分支时必须与 LocalColliderBottom 同步，否则身高会算错</summary>
-        private float LocalColliderTop()
-        {
-            switch (bodyCollider)
-            {
-                case CapsuleCollider2D capsule:
-                    float half = capsule.size.y * 0.5f;
-                    return capsule.offset.y + half;
-
-                case BoxCollider2D box:
-                    return box.offset.y + box.size.y * 0.5f;
-
-                case CircleCollider2D circle:
-                    return circle.offset.y + circle.radius;
-
-                default:
-                    return bodyCollider != null
-                        ? bodyCollider.bounds.max.y - transform.position.y
-                        : 1f;
-            }
-        }
-
-        private bool ProbeWall(int side, out RaycastHit2D result)
-        {
-            Vector2 origin = (Vector2)Body.position
-                             + new Vector2(wallProbe.origin.x * side, wallProbe.origin.y);
-            Vector2 dir = new(side, 0f);
-            Vector2 size = new(wallProbe.radius * 2f, Mathf.Max(wallProbe.height, wallProbe.radius * 2f));
-
-            int count = Physics2D.CapsuleCastNonAlloc(
-                origin,
-                size,
-                CapsuleDirection2D.Vertical,
-                0f,
-                dir,
-                _hits,
-                wallProbe.distance,
-                wallProbe.layerMask);
-
-            float minFacing = Mathf.Cos(wallProbe.maxTiltAngle * Mathf.Deg2Rad);
-            float nearest = float.MaxValue;
-            result = default;
-
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit2D hit = _hits[i];
-                if (hit.collider == null) continue;
-                if (Vector2.Dot(hit.normal, -dir) < minFacing) continue;
-                if (hit.distance >= nearest) continue;
-
-                nearest = hit.distance;
-                result = hit;
-            }
-
-            return result.collider != null;
         }
 
         private void OnDrawGizmosSelected()
@@ -486,18 +258,9 @@ namespace Refraction.Presentation
 
             // 非播放时没有刚体位置，退回 transform 与碰撞体底边
             float feetY = playing ? FeetWorldY() : transform.position.y + ColliderBottomOffset();
-            Vector2 gStart = new(transform.position.x, feetY + groundProbe.lift + groundProbe.radius);
-            Vector2 gEnd = gStart + Vector2.down * (groundProbe.lift + groundProbe.distance);
+            Vector2 basePos = transform.position;
 
-            Gizmos.color = playing && _grounded
-                ? new Color(0.2f, 1f, 0.45f, 0.95f)
-                : new Color(1f, 0.85f, 0.2f, 0.95f);
-
-            Gizmos.DrawWireSphere(gStart, groundProbe.radius);
-            Gizmos.DrawWireSphere(gEnd, groundProbe.radius);
-            Gizmos.DrawLine(gStart, gEnd);
-            Gizmos.DrawLine(gStart + Vector2.left * groundProbe.radius, gEnd + Vector2.left * groundProbe.radius);
-            Gizmos.DrawLine(gStart + Vector2.right * groundProbe.radius, gEnd + Vector2.right * groundProbe.radius);
+            ProbeGizmos.Ground(groundProbe, basePos, feetY, playing && _grounded ? GroundedTint : GroundTint);
 
             if (playing && _grounded)
             {
@@ -505,25 +268,8 @@ namespace Refraction.Presentation
                 Gizmos.DrawSphere(_groundHit.point, 0.03f);
             }
 
-            int side = playing ? _wallSide : FaceSign;
-            Vector2 wOrigin = (Vector2)transform.position
-                              + new Vector2(wallProbe.origin.x * side, wallProbe.origin.y);
-            Vector2 wDir = new(side, 0f);
-            Vector2 wEnd = wOrigin + wDir * wallProbe.distance;
-
-            Gizmos.color = playing && _touchingWall
-                ? new Color(1f, 0.45f, 0.2f, 0.95f)
-                : new Color(0.2f, 0.75f, 1f, 0.95f);
-
-            DrawCapsuleWire(wOrigin, wallProbe.radius, wallProbe.height);
-            DrawCapsuleWire(wEnd, wallProbe.radius, wallProbe.height);
-            Gizmos.DrawLine(wOrigin, wEnd);
-            Gizmos.DrawLine(
-                wOrigin + Vector2.up * (wallProbe.height * 0.5f),
-                wEnd + Vector2.up * (wallProbe.height * 0.5f));
-            Gizmos.DrawLine(
-                wOrigin + Vector2.down * (wallProbe.height * 0.5f),
-                wEnd + Vector2.down * (wallProbe.height * 0.5f));
+            ProbeGizmos.Wall(wallProbe, basePos, playing ? _wallSide : FaceSign,
+                playing && _touchingWall ? WallTouchTint : WallTint);
 
             if (playing && _touchingWall)
             {
@@ -539,20 +285,8 @@ namespace Refraction.Presentation
                     transform.position.x + headProbe.offset.x * FaceSign,
                     headY + headProbe.offset.y + headProbe.radius);
 
-                Gizmos.color = new Color(0.65f, 0.4f, 1f, 0.95f);
-                Gizmos.DrawWireSphere(head, headProbe.radius);
+                ProbeGizmos.Head(head, headProbe.radius);
             }
-        }
-
-        private static void DrawCapsuleWire(Vector3 center, float radius, float height)
-        {
-            float half = Mathf.Max(0f, height * 0.5f - radius);
-            Vector3 up = Vector3.up * half;
-
-            Gizmos.DrawWireSphere(center + up, radius);
-            Gizmos.DrawWireSphere(center - up, radius);
-            Gizmos.DrawLine(center + up + Vector3.left * radius, center - up + Vector3.left * radius);
-            Gizmos.DrawLine(center + up + Vector3.right * radius, center - up + Vector3.right * radius);
         }
         #endregion
     }
