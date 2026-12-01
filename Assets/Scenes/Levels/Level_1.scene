@@ -659,6 +659,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerController: {fileID: 1515487014}
   afterimagePrefab: {fileID: 4492115629568869392, guid: d5918cd7a3fd13740a89e823af491b90, type: 3}
+  playerHeadPrefab: {fileID: 0}
 --- !u!4 &827854776
 Transform:
   m_ObjectHideFlags: 0
@@ -1429,7 +1430,7 @@ Transform:
   m_GameObject: {fileID: 1466504234}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000008033914, y: -0.000000051134474, z: -4.1080996e-15, w: 1}
-  m_LocalPosition: {x: -7.6043754, y: 3.6761084, z: -10}
+  m_LocalPosition: {x: -3.3494854, y: 3.6739483, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
