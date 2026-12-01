@@ -2397,6 +2397,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e63f55fc9ccc5fd4f8c06ddc883e4b53, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  refreshMode: 0
   config: {fileID: 11400000, guid: eacbb1f8afe982a4ea0456eef2c57191, type: 2}
   moveMotor: {fileID: 3613998192256445399}
   blackForm: 0
@@ -2406,6 +2407,10 @@ MonoBehaviour:
   patrolOffset: {x: 0, y: 0}
   patrolSize: {x: 10, y: 3}
   stopDistance: 3.8
+  attackRange: 4.2
+  attackHeight: 1.6
+  attackCenterY: 0.6
+  attackRangeZone: {fileID: 0}
   reboundFlashTime: 0.18
 --- !u!114 &3613998192256445399
 MonoBehaviour:

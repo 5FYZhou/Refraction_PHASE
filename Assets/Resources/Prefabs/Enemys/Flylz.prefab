@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:yousandi.cn,2023:
 --- !u!1 &5805576137573717
 GameObject:
@@ -3788,7 +3788,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2.175, y: 1, z: 1}
+  m_LocalScale: {x: 2.5012498, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6580779660606322851}
@@ -4498,9 +4498,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5622059046777078375}
   - component: {fileID: 2561880212016601747}
-  - component: {fileID: 2841225815932306363}
-  - component: {fileID: 8919419680675701565}
-  - component: {fileID: 7178336729527038405}
   m_Layer: 8
   m_HasEditorInfo: 1
   m_Name: ReboundCollider
@@ -4570,171 +4567,25 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: -0.8101866, y: 0.9165988}
-      - {x: -2.2616544, y: 1.0238892}
-      - {x: -1.0291442, y: 0.13327521}
-      - {x: -2.364788, y: -0.8205709}
-      - {x: -0.86257946, y: -0.65788674}
-      - {x: -0.8499055, y: 0.084573746}
-  m_UseDelaunayMesh: 0
---- !u!60 &2841225815932306363
-PolygonCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8147019767883768475}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 1
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeLayer: 0
-  m_Offset: {x: 0, y: 0}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Points:
-    m_Paths:
-    - - {x: -0.8935902, y: -1.4067371}
-      - {x: -1.4514666, y: -1.1803}
-      - {x: -1.6362643, y: -2.3340788}
-  m_UseDelaunayMesh: 0
---- !u!60 &8919419680675701565
-PolygonCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8147019767883768475}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 1
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeLayer: 0
-  m_Offset: {x: 0, y: 0}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Points:
-    m_Paths:
-    - - {x: 1.2293053, y: -2.6934466}
-      - {x: 1.1398208, y: -2.9536328}
-      - {x: 1.5409497, y: -2.9893773}
-  m_UseDelaunayMesh: 0
---- !u!60 &7178336729527038405
-PolygonCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8147019767883768475}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 1
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeLayer: 0
-  m_Offset: {x: 0, y: 0}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Points:
-    m_Paths:
-    - - {x: 1.5092148, y: 0.6462642}
-      - {x: 1.0603943, y: 0.61873555}
-      - {x: 0.60197556, y: 0.8255194}
-      - {x: 0.9140003, y: 0.441882}
-      - {x: 1.2318132, y: 0.32416454}
-      - {x: 0.99966645, y: -0.010996759}
-      - {x: 0.9671828, y: -0.39393988}
-      - {x: 0.5560103, y: -0.7971033}
-      - {x: 0.75458825, y: -1.2736838}
-      - {x: 0.82834935, y: -0.8211502}
-      - {x: 1.2518461, y: -0.5780754}
-      - {x: 1.2250893, y: 0.01115346}
+    - - {x: 1.9922194, y: 1.5099425}
+      - {x: 1.3546972, y: 1.1410414}
+      - {x: 1.8212713, y: 0.86771154}
+      - {x: 2.1125476, y: 0.34006968}
+      - {x: 1.818113, y: -0.08869833}
+      - {x: 2.148353, y: -0.5570638}
+      - {x: 1.8926572, y: -0.8904195}
+      - {x: 1.8736764, y: -1.3272636}
+      - {x: 1.3048139, y: -1.742535}
+      - {x: 2.7522542, y: -1.7350333}
+      - {x: 2.0911472, y: -1.3151823}
+      - {x: 2.108049, y: -0.8908315}
+      - {x: 2.4858773, y: -0.49827254}
+      - {x: 2.061815, y: -0.12655476}
+      - {x: 2.5249593, y: 0.25414792}
+      - {x: 2.0819707, y: 0.77179885}
+      - {x: 1.6517999, y: 1.1434163}
+      - {x: 2.1034424, y: 1.3816096}
+      - {x: 2.226355, y: 2.0289152}
   m_UseDelaunayMesh: 0
 --- !u!1 &8174703086847857932
 GameObject:
@@ -5361,20 +5212,20 @@ MonoBehaviour:
   bossType: 2
   moveMotor: {fileID: 7864735263347874717}
   blackForm: 0
-  fanBulletPrefab: {fileID: 0}
-  blinkBulletPrefab: {fileID: 0}
-  reboundBulletPrefab: {fileID: 0}
+  fanBulletPrefab: {fileID: 6832848243399639401, guid: 0f6c9cd5a0012cd439faad8739e36c73, type: 3}
+  blinkBulletPrefab: {fileID: 6832848243399639401, guid: 5c9c92c945833964c9ecf98d158b9d5f, type: 3}
+  reboundBulletPrefab: {fileID: 6832848243399639401, guid: 35e08f5f45e6dfc45ad17bb74614422d, type: 3}
   bulletMuzzle: {x: 0, y: 0}
   rangeFlashColor: {r: 1, g: 0.15, b: 0.15, a: 0.45}
   rangeFlashTime: 0.25
   bossDieColor: {r: 1, g: 1, b: 1, a: 1}
-  idealDistance: 6
-  dashRange: 5
-  slashRange: 6
-  fanRange: 8
+  idealDistance: 5.5
+  dashRange: 6
+  slashRange: 6.5
+  fanRange: 10
   blinkRange: 9
   summonRange: 8
-  summonRadius: 4
+  summonRadius: 5
   viewRoot: {fileID: 4081337295552074528}
   viewTurnSpeed: 540
   reboundFlashTime: 0.18
