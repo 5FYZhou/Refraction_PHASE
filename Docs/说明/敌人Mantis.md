@@ -56,7 +56,7 @@
 
 1. 逻辑在攻击段的两个时机调用 `RequestHit()`（只举旗，不算几何）。
 2. `MantisController.OnTick` 在 `FixedTick` 之后取旗，调 `ApplyAreaDamage()`。
-3. 区域有两套来源，由控制器上的 `attackRangeZone` 决定：**拖了触发器 → 每帧读它的 `bounds`（世界包围盒）**，转身时触发器跟着镜像，框自动翻到另一侧；**留空 → 中心 `(face × attackRange / 2, attackCenterY)`、尺寸 `(attackRange, attackHeight)`**。
+3. 区域只有一个来源：预制体子物体 `BlackAttackCollider` 上的矩形触发器，控制器每帧读它的世界 `bounds`（伤害框、前摇红框、Gizmos 同源）；位置与尺寸全在 Scene 里调，转身由根节点 `localScale` 镜像带走。
 4. 前摇红框与伤害框吃的是**同一个 `ResolveAttackArea()`**，所以两者永远重合（`AttackRangeFlash` 用世界坐标摆放、按父级 `lossyScale` 反算尺寸——敌人转身翻的是根节点 `localScale`，挂在下面再用局部坐标会翻两次）。
 5. `Physics2D.OverlapBoxNonAlloc` 找 `HurtBox`，同一帧里同一个 `IHurtable` 只吃一次；伤害方向按面朝侧。
 6. 伤害走 `DamageSource.Contact`，所以敌人之间不会互相伤害（`EnemyLogicBase.TakeDamage` 挡掉该来源）。
@@ -81,9 +81,9 @@
 | `WarriorMotor` | 执行器，挂在根节点上并拖进 `moveMotor` |
 
 控制器可调项：`config`、`moveMotor`、`blackForm`、`bulletPrefab`、`bulletMuzzle`、`chargeInColor`、
-`patrolOffset`、`patrolSize`、`stopDistance`、`attackRange`、`attackHeight`、`attackCenterY`、`attackRangeZone`、`reboundFlashTime`。
+`patrolOffset`、`patrolSize`、`stopDistance`、`reboundFlashTime`。
 
-> `attackRangeZone` 拖上后，`attackRange` / `attackHeight` / `attackCenterY` 三个值就只用于 Gizmos 兜底，伤害与红框都改吃触发器；红框跟随是世界坐标实时采样，触发器挂在 `View` 下即随转身镜像。
+> 攻击范围不在控制器上：它是子物体 `BlackAttackCollider` 的矩形触发器（当前 4.2 × 1.6、局部中心 `(2.1, 0.6)`），拖大小就是改范围；缺了这个子物体只打一条警告，伤害与红框都不生效。
 
 ## 八、尚未实现
 

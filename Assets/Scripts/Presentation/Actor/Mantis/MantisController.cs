@@ -50,30 +50,13 @@ namespace Refraction.Presentation.Actor
         [SerializeField]
         private float stopDistance = 1.8f;
 
-        [Tooltip("攻击范围（单位）：身体正前方这么长的一段矩形，攻击段在这里结算范围伤害。\nScene 视图里按面朝方向画出这个框。")]
-        [Min(0f)]
-        [SerializeField]
-        private float attackRange = 2.2f;
-
-        [Tooltip("攻击范围的高度（单位）")]
-        [Min(0f)]
-        [SerializeField]
-        private float attackHeight = 1.6f;
-
-        [Tooltip("攻击范围中心相对枢轴的高度（单位）：框的竖直中心，按身体的腰线调。仅在没拖 attackRangeZone 时生效。")]
-        [SerializeField]
-        private float attackCenterY = 0.6f;
-
-        [Tooltip("攻击范围触发器：拖一个矩形 Trigger（要随转身镜像就挂到 View 下）。\n拖了就每帧读它的世界包围盒当范围，上面三个值不再参与；留空则按面朝方向与三个值算。")]
-        [SerializeField]
-        private Collider2D attackRangeZone;
-
         [Tooltip("弹反成功时 ReboundCollider 红光亮起的时长（秒）：0 表示不闪。")]
         [Min(0f)]
         [SerializeField]
         private float reboundFlashTime = 0.18f;
 
         private const string ReboundChildName = "ReboundCollider";
+        private const string AttackZoneChildName = "BlackAttackCollider";
 
         private readonly EnemySight _sight = new(false);
         private readonly Collider2D[] _hits = new Collider2D[8];
@@ -85,6 +68,7 @@ namespace Refraction.Presentation.Actor
         private HurtFlash _hurtFlash;
         private ReboundFlash _reboundFlash;
         private AttackRangeFlash _rangeFlash;
+        private Collider2D _attackZone;
         private bool _tintBlack;
         private bool _warnLast;
 
@@ -97,6 +81,7 @@ namespace Refraction.Presentation.Actor
             DetectZoneBinder.Bind(transform, EnemyColliderSetup.DetectChildName, nameof(MantisController), _sight);
 
             CacheReboundZone();
+            CacheAttackZone();
         }
 
         protected override EnemySpawnState CaptureSpawn() => new(
@@ -242,9 +227,9 @@ namespace Refraction.Presentation.Actor
         /// <summary>攻击范围的真值：拖了触发器就每帧读它的世界包围盒（转身镜像自然跟随），否则按面朝方向摆</summary>
         private void ResolveAttackArea(out Vector2 center, out Vector2 size)
         {
-            if (attackRangeZone != null)
+            if (_attackZone != null)
             {
-                Bounds bounds = attackRangeZone.bounds;
+                Bounds bounds = _attackZone.bounds;
 
                 center = bounds.center;
                 size = bounds.size;
@@ -252,10 +237,8 @@ namespace Refraction.Presentation.Actor
                 return;
             }
 
-            int face = moveMotor.FaceSign;
-
-            center = (Vector2)transform.position + new Vector2(face * attackRange * 0.5f, attackCenterY);
-            size = new Vector2(attackRange, attackHeight);
+            center = transform.position;
+            size = Vector2.zero;
         }
 
         /// <summary>同一个身体可能挂多个受击盒：同一帧里只让第一个生效</summary>
@@ -285,20 +268,23 @@ namespace Refraction.Presentation.Actor
             if (warn)
             {
                 ResolveAttackArea(out Vector2 center, out Vector2 size);
-                _rangeFlash?.Place(center, size);
 
-                if (!_warnLast)
+                if (size.x <= 0f || size.y <= 0f) warn = false;
+                else
                 {
-                    _rangeFlash?.StartBlink(
-                        config.blackWarnFlashCount,
-                        config.blackWarnFlashOnTime,
-                        config.blackWarnFlashInterval);
+                    _rangeFlash?.Place(center, size);
+
+                    if (!_warnLast)
+                    {
+                        _rangeFlash?.StartBlink(
+                            config.blackWarnFlashCount,
+                            config.blackWarnFlashOnTime,
+                            config.blackWarnFlashInterval);
+                    }
                 }
             }
-            else if (_warnLast)
-            {
-                _rangeFlash?.Hide();
-            }
+
+            if (!warn && _warnLast) _rangeFlash?.Hide();
 
             _warnLast = warn;
             _rangeFlash?.Tick(deltaTime);
@@ -339,6 +325,20 @@ namespace Refraction.Presentation.Actor
             _reboundFlash = new ReboundFlash(trigger, reboundFlashTime);
         }
 
+        /// <summary>攻击范围是预制体子物体上的矩形触发器：位置与尺寸都在 Scene 里调，转身由父级镜像带走</summary>
+        private void CacheAttackZone()
+        {
+            Transform zone = transform.Find(AttackZoneChildName);
+
+            if (zone == null || zone.GetComponent<Collider2D>() == null)
+            {
+                Debug.LogWarning($"[MantisController] 找不到 {AttackZoneChildName} 或其上的碰撞体：黑形态攻击范围没有真值，伤害与红框都不会生效。");
+                return;
+            }
+
+            _attackZone = zone.GetComponent<Collider2D>();
+        }
+
         /// <summary>发射口按需领取：敌人 Start 早于 CombatRoot.Attach，拿到之前开火自然哑掉</summary>
         private void EnsureLauncher()
         {
@@ -360,9 +360,6 @@ namespace Refraction.Presentation.Actor
             patrolOffset = Vector2.zero;
             patrolSize = new Vector2(10f, 3f);
             stopDistance = 1.8f;
-            attackRange = 2.2f;
-            attackHeight = 1.6f;
-            attackCenterY = 0.6f;
         }
 
         private void OnDrawGizmosSelected()
@@ -376,23 +373,15 @@ namespace Refraction.Presentation.Actor
             Gizmos.color = EnemyGizmos.Chase;
             Gizmos.DrawWireSphere(transform.position, stopDistance);
 
-            Vector2 areaCenter;
-            Vector2 areaSize;
+            Collider2D zone = transform.Find(AttackZoneChildName)?.GetComponent<Collider2D>();
 
-            if (attackRangeZone != null)
+            if (zone != null)
             {
-                areaCenter = attackRangeZone.bounds.center;
-                areaSize = attackRangeZone.bounds.size;
-            }
-            else
-            {
-                int face = moveMotor != null ? moveMotor.FaceSign : 1;
-                areaCenter = (Vector2)transform.position + new Vector2(face * attackRange * 0.5f, attackCenterY);
-                areaSize = new Vector2(attackRange, attackHeight);
-            }
+                Bounds bounds = zone.bounds;
 
-            Gizmos.color = EnemyGizmos.Muzzle;
-            Gizmos.DrawWireCube(areaCenter, new Vector3(areaSize.x, areaSize.y, 0.01f));
+                Gizmos.color = EnemyGizmos.Muzzle;
+                Gizmos.DrawWireCube(bounds.center, new Vector3(bounds.size.x, bounds.size.y, 0.01f));
+            }
 
             if (bulletPrefab != null) EnemyGizmos.DrawMuzzle(transform, bulletMuzzle);
         }

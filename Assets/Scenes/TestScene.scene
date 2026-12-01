@@ -242,6 +242,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: BossRoom
       objectReference: {fileID: 0}
+    - target: {fileID: 3426012167286643586, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7588407933830127424, guid: 057a48c846ecccd41aa9c8e0cfa63f86, type: 3}
       propertyPath: m_LocalPosition.x
       value: -2.3119912
@@ -1068,6 +1072,10 @@ PrefabInstance:
     - target: {fileID: 8808637644688469431, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
       propertyPath: m_Name
       value: Flylz
+      objectReference: {fileID: 0}
+    - target: {fileID: 8808637644688469431, guid: f6faf10d7a8a3d44dbbf0eebca6d2e4d, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7694,6 +7702,63 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3986897679662542028, guid: 27b36bf3af135cf4888fdbb26f2e45ea, type: 3}
   m_PrefabInstance: {fileID: 8402594701221059148}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1860744484
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.895719
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.046730727
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6580779660606322851, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8808637644688469431, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
+      propertyPath: m_Name
+      value: Mantis
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
 --- !u!1001 &1979006593
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8831,3 +8896,4 @@ SceneRoots:
   - {fileID: 604768150}
   - {fileID: 555443865}
   - {fileID: 248165301}
+  - {fileID: 1860744484}
