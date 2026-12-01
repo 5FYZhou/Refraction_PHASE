@@ -25,17 +25,17 @@ MonoBehaviour:
   maxFallSpeed: 20
   maxRiseSpeed: 20
   fallGravity: 70
-  decideInterval: 0.6
+  decideInterval: 0.8
   phase2HealthRatio: 0.5
   phase2DecideScale: 0.6
   phase2ApproachScale: 1.35
   observeTimeMin: 1
   observeTimeMax: 1.5
   observeDriftSpeed: 0.5
-  approachSpeed: 2.5
-  approachSway: 0.8
+  approachSpeed: 6
+  approachSway: 1
   dashWindupTime: 0.5
-  dashCooldown: 4
+  dashCooldown: 3
   dashSpeed: 16
   dashTime: 0.25
   dashAttackRadius: 1.6
@@ -44,7 +44,7 @@ MonoBehaviour:
   slashCount: 3
   slashSpeed: 22
   slashRecoverTime: 0.12
-  slashCooldown: 6
+  slashCooldown: 6.5
   reboundCooldown: 0.8
   reboundBulletCount: 5
   reboundSpawnRadius: 3
@@ -54,30 +54,39 @@ MonoBehaviour:
   fanInterval: 0.1
   fanLockInterval: 0.5
   fanRecoverTime: 0.6
-  fanCooldown: 5
+  fanCooldown: 3
   blinkRepeats: 3
   blinkRadius: 10
   blinkWindupTime: 0.25
   blinkRecoverTime: 0.25
-  blinkCooldown: 7
+  blinkCooldown: 6.5
   summonWindupTime: 1
   summonRadius: 6
   summonCount: 1
   summonLimit: 3
   summonRecoverTime: 0.6
-  summonCooldown: 8
-  bulletSpeed: 6
-  bulletDamage: 5
-  bulletKnockback: 6
+  summonCooldown: 9
+  fanBullet:
+    speed: 8
+    damage: 5
+    knockback: 6
+  blinkBullet:
+    speed: 20
+    damage: 50
+    knockback: 18
+  reboundBullet:
+    speed: 14
+    damage: 20
+    knockback: 10
   contactDamage: 1
   contactInterval: 1
   contactKnockback: 12
-  introTime: 1.2
+  introTime: 3.2
   introShakeIntensity: 0.8
-  introShakeTime: 0.5
-  deathTime: 1.5
-  deathShakeIntensity: 0.9
-  deathShakeTime: 0.6
-  phase2IntroTime: 1.2
-  phase2ShakeIntensity: 0.8
-  phase2ShakeTime: 0.5
+  introShakeTime: 1.5
+  deathTime: 3.5
+  deathShakeIntensity: 3.2
+  deathShakeTime: 1
+  phase2IntroTime: 0.8
+  phase2ShakeIntensity: 1.2
+  phase2ShakeTime: 1.5
