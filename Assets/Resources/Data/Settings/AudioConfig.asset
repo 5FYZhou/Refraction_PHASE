@@ -195,3 +195,9 @@ MonoBehaviour:
     volume: 0.5
     randomize: 0
     single: 0
+  - id: 109
+    fileNames:
+    - boss fight 2_phase2
+    volume: 0.5
+    randomize: 0
+    single: 0

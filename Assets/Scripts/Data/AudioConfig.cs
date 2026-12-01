@@ -95,6 +95,9 @@ namespace Refraction.Data
 
         /// <summary>Boss 1 第二阶段 BGM</summary>
         BgmBoss1Phase2 = 108,
+
+        /// <summary>Boss 2 第二阶段 BGM</summary>
+        BgmBoss2Phase2 = 109,
     }
 
     /// <summary>音频配置：全局音量与抖动参数在前，枚举到文件名的配对表在后</summary>
@@ -203,6 +206,7 @@ namespace Refraction.Data
             Make(AudioId.BgmBoss3, false, "boss fight 3"),
             Make(AudioId.BgmMenu, false, "主界面"),
             Make(AudioId.BgmBoss1Phase2, false, "boss fight 1_phase2"),
+            Make(AudioId.BgmBoss2Phase2, false, "boss fight 2_phase2"),
         };
 
         private static Entry Make(AudioId id, bool randomize, params string[] fileNames) => new()

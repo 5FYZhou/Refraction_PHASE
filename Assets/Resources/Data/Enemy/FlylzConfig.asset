@@ -38,7 +38,6 @@ MonoBehaviour:
   dashCooldown: 3
   dashSpeed: 16
   dashTime: 0.25
-  dashAttackRadius: 1.6
   dashRecoverTime: 0.8
   slashWindupTime: 0.25
   slashCount: 3
@@ -90,3 +89,5 @@ MonoBehaviour:
   phase2IntroTime: 0.8
   phase2ShakeIntensity: 1.2
   phase2ShakeTime: 1.5
+  phase1Bgm: 105
+  phase2Bgm: 109
