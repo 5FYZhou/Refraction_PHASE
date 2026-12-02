@@ -138,7 +138,6 @@ namespace Refraction.Presentation.Actor
         private Vector2 blinkAreaSize = new(14f, 9f);
 
         private const string ReboundChildName = "ReboundCollider";
-        private const string AttackChildName = "AttackBox";
         private const string BlackAttackChildName = "BlackAttackCollider";
         private const string ViewChildName = "View";
         private const string TopChildName = "Top";
@@ -165,6 +164,7 @@ namespace Refraction.Presentation.Actor
         private float _performLeft;
         private bool _awaitingIntro;
         private bool _phase2Played;
+        private AudioId _bgmAfterPerform;
 
         private GameRoot Root { get; set; }
 
@@ -261,8 +261,6 @@ namespace Refraction.Presentation.Actor
 
             _awaitingIntro = false;
 
-            PlayBgm(config.phase1Bgm);
-
             BeginIntro();
         }
 
@@ -273,6 +271,16 @@ namespace Refraction.Presentation.Actor
             Root?.Audio?.EnqueueBgm(id, false);
         }
 
+        /// <summary>演出全程静音，演完再播这首；None 表示不夺 BGM</summary>
+        private void ScheduleBgmAfterPerform(AudioId id)
+        {
+            if (id == AudioId.None) return;
+
+            Root?.Audio?.StopBgm();
+
+            _bgmAfterPerform = id;
+        }
+
         /// <summary>出场演出：震屏 + 粒子；0 时长直接放开</summary>
         private void BeginIntro()
         {
@@ -280,11 +288,15 @@ namespace Refraction.Presentation.Actor
 
             if (config.introTime <= 0f)
             {
+                PlayBgm(config.phase1Bgm);
+
                 SetBodyEnabled(true);
                 return;
             }
 
             ShakeCamera(config.introShakeIntensity, config.introShakeTime);
+
+            ScheduleBgmAfterPerform(config.phase1Bgm);
 
             BeginPerform(config.introTime);
         }
@@ -294,10 +306,16 @@ namespace Refraction.Presentation.Actor
         {
             Root?.Audio?.EnqueueSfx(AudioId.BossRoar);
 
-            if (config.phase2IntroTime <= 0f) return;
+            if (config.phase2IntroTime <= 0f)
+            {
+                PlayBgm(config.phase2Bgm);
+                return;
+            }
 
             ShakeCamera(config.phase2ShakeIntensity, config.phase2ShakeTime);
             Root?.Combat?.LockMeetBoss(config.phase2IntroTime);
+
+            ScheduleBgmAfterPerform(config.phase2Bgm);
 
             BeginPerform(config.phase2IntroTime);
         }
@@ -405,7 +423,8 @@ namespace Refraction.Presentation.Actor
                 minionWarriorPrefab,
                 minionBlockMask,
                 minionClearance,
-                summonRadius);
+                summonRadius,
+                true);
 
             _logic.BindMinions(_minions);
 
@@ -446,8 +465,6 @@ namespace Refraction.Presentation.Actor
             {
                 _phase2Played = true;
 
-                PlayBgm(config.phase2Bgm);
-
                 BeginPhase2Intro();
             }
 
@@ -465,6 +482,7 @@ namespace Refraction.Presentation.Actor
             _dead = true;
 
             Root?.Audio?.EnqueueSfx(AudioId.EnemyDeath);
+            Root?.Audio?.StopBgm();
             _minions?.Clear();
 
             if (config.deathTime > 0f)
@@ -505,6 +523,14 @@ namespace Refraction.Presentation.Actor
 
             _minions?.SetFrozen(false);
             SetBodyEnabled(true);
+
+            if (_bgmAfterPerform == AudioId.None) return;
+
+            AudioId id = _bgmAfterPerform;
+
+            _bgmAfterPerform = AudioId.None;
+
+            PlayBgm(id);
         }
 
         private void SetBodyEnabled(bool on)
@@ -566,6 +592,7 @@ namespace Refraction.Presentation.Actor
         {
             _performLeft = 0f;
             _awaitingIntro = false;
+            _bgmAfterPerform = AudioId.None;
 
             Root?.Effects?.StopBossRoar();
             Root?.Effects?.StopBossDie();
@@ -581,6 +608,7 @@ namespace Refraction.Presentation.Actor
             _performLeft = 0f;
             _awaitingIntro = false;
             _phase2Played = false;
+            _bgmAfterPerform = AudioId.None;
 
             Root?.Effects?.StopBossRoar();
             Root?.Effects?.StopBossDie();
@@ -598,7 +626,8 @@ namespace Refraction.Presentation.Actor
                 minionWarriorPrefab,
                 minionBlockMask,
                 minionClearance,
-                summonRadius);
+                summonRadius,
+                true);
 
             _logic.BindMinions(_minions);
 
@@ -732,46 +761,31 @@ namespace Refraction.Presentation.Actor
             _lockedViewAngle = _baseViewAngle;
         }
 
-        /// <summary>攻击盒按参战半径撑开：盒子在预制体里只提供组件与位置，尺寸归配置管</summary>
-        /// <summary>位移范围攻击的判定盒：优先 BlackAttackCollider（多边形原样用），没有才退回 AttackBox</summary>
-        /// <remarks>所有 AttackBox 的碰撞体在这里一刀切关掉：整体开关不管它们，常开就等于常驻伤害</remarks>
+        /// <summary>位移范围攻击的判定盒：只认 BlackAttackCollider，平时关着，AttackWindow 为真时才开</summary>
+        /// <remarks>接触伤害那根 AttackCollider 不归这里管，它跟着身体整体开关，技能段之外也一直有效</remarks>
         private void CacheAttackBox()
         {
             Transform black = transform.Find(BlackAttackChildName);
 
-            if (black != null && black.GetComponent<AttackBox>() != null) _attackBox = black.GetComponent<Collider2D>();
+            _attackBox = black != null ? black.GetComponent<Collider2D>() : null;
+
+            _attackRange = new AttackRangeView(_attackBox, rangeFlashColor);
 
             if (_attackBox == null)
             {
-                Transform child = transform.Find(AttackChildName);
-
-                _attackBox = child != null ? child.GetComponent<Collider2D>() : null;
+                Debug.LogWarning($"[FlylzController] 找不到 {BlackAttackChildName}：位移范围攻击不会造成伤害。");
+                return;
             }
 
-            _attackRange = new AttackRangeView(
-                black != null ? black.GetComponent<Collider2D>() : _attackBox,
-                rangeFlashColor);
-
-            AttackBox[] boxes = GetComponentsInChildren<AttackBox>(true);
-
-            for (int i = 0; i < boxes.Length; i++)
-            {
-                Collider2D box = boxes[i].GetComponent<Collider2D>();
-
-                if (box != null) box.enabled = false;
-            }
-
-            if (_attackBox == null) Debug.LogWarning($"[FlylzController] 找不到 {BlackAttackChildName} / {AttackChildName}：位移范围攻击不会造成伤害。");
-
-            // 新建的多边形盒预制体里没排层，不排就会把自己召的小怪一起打
-            if (_attackBox == null) return;
-
+            // 预制体里没排层，不排就会把自己召的小怪一起打
             _attackBox.excludeLayers = EnemyColliderConfig.Default.EnemyMask;
+            _attackBox.enabled = false;
+
             _attackBoxHome = _attackBox.transform.localRotation;
             _attackBoxHomePos = _attackBox.transform.localPosition;
         }
 
-        /// <summary>攻击盒不参与身体整体开关，否则演出结束那一下会把它们一起点亮</summary>
+        /// <summary>身体整体开关带上接触伤害盒；技能盒由 AttackWindow 单独管，别混进来</summary>
         private Collider2D[] BodyColliders()
         {
             Collider2D[] all = GetComponentsInChildren<Collider2D>(true);
@@ -779,7 +793,7 @@ namespace Refraction.Presentation.Actor
 
             for (int i = 0; i < all.Length; i++)
             {
-                if (all[i].GetComponent<AttackBox>() != null) continue;
+                if (all[i] == _attackBox) continue;
 
                 all[count++] = all[i];
             }
