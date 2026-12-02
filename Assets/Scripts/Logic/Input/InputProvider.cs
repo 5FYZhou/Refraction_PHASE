@@ -67,7 +67,8 @@ namespace Refraction.Logic.Input
             _jumpHeld = _input.Player.Jump.IsPressed();
             _crouchHeld = _input.Player.Crouch.IsPressed();
             _attackHeld = _input.Player.Attack.IsPressed();
-            _mapHeld = _input.Player.Map.IsPressed();
+            // 目前禁止打开地图
+            _mapHeld = false;
         }
 
         private void TickUi()
@@ -205,6 +206,8 @@ namespace Refraction.Logic.Input
                     return _input.Player.Charge;
                 case PlayerKeyTag.Reverse:
                     return _input.Player.Reverse;
+                case PlayerKeyTag.Interact:
+                    return _input.Player.Interact;
                 default:
                     return null;
             }

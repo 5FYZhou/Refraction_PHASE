@@ -12,6 +12,9 @@
         Attack,
         Crouch,
         Charge,
-        Reverse
+        Reverse,
+
+        /// <summary>与存档点等场景物件交互</summary>
+        Interact
     }
 }
