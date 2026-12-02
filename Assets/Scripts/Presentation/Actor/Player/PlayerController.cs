@@ -342,21 +342,24 @@ namespace Refraction.Presentation.Actor
                 return;
             }
 
-            // 掉出世界：扣坠落伤害并回上次落脚点，扣到没血就走死亡分支
-            if (_context.WorldInfo.Pos.y < _spawnY)
-            {
-                if (!_logic.HasGroundedPos)
-                {
-                    WarnNoGroundedPoint();
-                }
-                else
-                {
-                    _logic.TakeFallDamage();
+            // Y 值兜底：主判据是关卡里的出界触发器
+            if (_context.WorldInfo.Pos.y < _spawnY) FallOut();
+        }
 
-                    if (!_logic.IsAlive) BeginDeath();
-                    else _logic.FallBackToLastGrounded();
-                }
+        public void FallOut()
+        {
+            if (!_attached || _logic == null || !_logic.IsAlive) return;
+
+            if (!_logic.HasGroundedPos)
+            {
+                WarnNoGroundedPoint();
+                return;
             }
+
+            _logic.TakeFallDamage();
+
+            if (!_logic.IsAlive) BeginDeath();
+            else _logic.FallBackToLastGrounded();
         }
 
         private void PlayLand()
