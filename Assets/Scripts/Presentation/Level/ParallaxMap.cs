@@ -1,12 +1,13 @@
 ﻿using System;
 using Refraction.Foundation;
 using Refraction.Logic.Level;
+using Refraction.Presentation.CameraRig;
 using UnityEngine;
 
 namespace Refraction.Presentation.Level
 {
     /// <summary>视差背景：按镜头位移把各层往后拖（x 主拖、y 微量），第一层最近（跟世界 1:1），越往后越跟不上镜头；世界转黑时整图与树下所有粒子一并取反</summary>
-    /// <remarks>层就是本物体的直接子物体，锚点取各自的 localPosition.x，所以这个物体本身不能跟着动。镜头位置读在 Update，比 Cinemachine 的 LateUpdate 慢一帧：背景整体慢一帧但不会抖。叫 BG 的那层只换色不淡入，其余层与粒子跟着世界反转淡入</remarks>
+    /// <remarks>层就是本物体的直接子物体，锚点取各自的 localPosition.x，所以这个物体本身不能跟着动。镜头优先取 rig.Position，回退读 Camera.main 慢一帧但不会抖。叫 BG 的那层只换色不淡入，其余层与粒子跟着世界反转淡入</remarks>
     public sealed class ParallaxMap : MonoBehaviour, ISceneRoot, IRenderTicked, IReverse, IReverseFade
     {
         private const string BgName = "BG";
@@ -28,6 +29,8 @@ namespace Refraction.Presentation.Level
 
         private GameRoot _root;
         private Transform _camera;
+        private Vector3 _cameraPos;
+        private bool _cameraReady;
         private Transform[] _layers;
         private float[] _anchorX;
         private float[] _anchorY;
@@ -77,9 +80,9 @@ namespace Refraction.Presentation.Level
             if (_sprites == null) CacheSprites();
             if (_particles == null) CacheParticles();
 
+            _root ??= GameRoot.Instance;
             EnsureCamera();
 
-            _root ??= GameRoot.Instance;
             LevelRoot.Current?.RegisterReverse(this);
             LevelRoot.Current?.RegisterReverseFade(this);
         }
@@ -88,8 +91,8 @@ namespace Refraction.Presentation.Level
         {
             if (!EnsureCamera()) return;
 
-            float offsetX = _camera.position.x - _cameraStartX;
-            float offsetY = _camera.position.y - _cameraStartY;
+            float offsetX = _cameraPos.x - _cameraStartX;
+            float offsetY = _cameraPos.y - _cameraStartY;
             if (Mathf.Approximately(offsetX, _lastOffsetX) && Mathf.Approximately(offsetY, _lastOffsetY)) return;
 
             _lastOffsetX = offsetX;
@@ -174,15 +177,26 @@ namespace Refraction.Presentation.Level
         /// <summary>镜头可能比本组件晚就位，拿不到就每帧再试一次；换场景后旧引用会变伪 null，这里会重新抓并重设基准</summary>
         private bool EnsureCamera()
         {
-            if (_camera != null) return true;
+            ICameraRig rig = _root?.CameraRig;
+            if (rig != null)
+            {
+                _cameraPos = rig.Position;
+            }
+            else
+            {
+                if (_camera == null) _camera = playerCamera != null ? playerCamera : Camera.main != null ? Camera.main.transform : null;
+                if (_camera == null) return false;
+                _cameraPos = _camera.position;
+            }
 
-            _camera = playerCamera != null ? playerCamera : Camera.main != null ? Camera.main.transform : null;
-            if (_camera == null) return false;
-
-            _cameraStartX = _camera.position.x;
-            _cameraStartY = _camera.position.y;
-            _lastOffsetX = float.NaN;
-            _lastOffsetY = float.NaN;
+            if (!_cameraReady)
+            {
+                _cameraStartX = _cameraPos.x;
+                _cameraStartY = _cameraPos.y;
+                _lastOffsetX = float.NaN;
+                _lastOffsetY = float.NaN;
+                _cameraReady = true;
+            }
 
             return true;
         }

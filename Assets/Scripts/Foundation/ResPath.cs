@@ -10,8 +10,10 @@ namespace Refraction.Foundation
         public const string AfterimageVisualConfig = "Data/Player/AfterimageVisualConfig";
         public const string EnemyColliderConfig = "Data/Enemy/EnemyColliderConfig";
         public const string WorldReverseVisualConfig = "Data/Level/WorldReverseVisualConfig";
+        public const string CameraConfig = "Data/Settings/CameraConfig";
 
         public const string BulletPrefab = "Prefabs/Bullet/Bullet";
+        public const string CameraVcamTemplate = "Prefabs/CameraVcamTemplate";
         public const string AfterimagePrefab = "Prefabs/AfterImage";
         public const string PlayerHeadPrefab = "Prefabs/PlayerHead";
 

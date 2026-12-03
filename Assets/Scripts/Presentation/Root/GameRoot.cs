@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using Cinemachine;
 using Refraction.Data;
 using Refraction.Foundation;
 using Refraction.Logic;
@@ -13,6 +12,7 @@ using Refraction.Logic.Level;
 using Refraction.Logic.Service;
 using Refraction.Presentation.Actor;
 using Refraction.Presentation.Audio;
+using Refraction.Presentation.CameraRig;
 using Refraction.Presentation.Combat;
 using Refraction.Presentation.Effects;
 using Refraction.Presentation.Input;
@@ -54,7 +54,7 @@ namespace Refraction.Presentation
         private bool _playerPlaced;
 
         private IPlayerAnchor _player;
-        private CinemachineVirtualCameraBase[] _pinCameras;
+        private ICameraRig _cameraRig;
 
         /// <summary>场景根不直接读输入：固定步的参数由 GameRoot 统一发，这里只给键盘改键与设置面板用。</summary>
         public InputProvider Input => _inputProvider;
@@ -75,6 +75,8 @@ namespace Refraction.Presentation
         public EffectModule Effects => _effects;
 
         public AudioManager Audio => _audio;
+
+        public ICameraRig CameraRig => _cameraRig;
 
         public GameManager Game => _gameMgr;
 
@@ -476,7 +478,7 @@ namespace Refraction.Presentation
             _levelReady = false;
             _playerPlaced = false;
             _player = null;
-            _pinCameras = null;
+            _cameraRig = null;
 
             // 门索引随旧场景一起没了，落点只能等新场景的 LevelRoot 报到后再解析
             _pendingDoorId = _scenectx.TakeNextDoor(out _pendingTag, out _pendingFace);
@@ -530,10 +532,20 @@ namespace Refraction.Presentation
             }
         }
 
+        public void BindCameraRig(ICameraRig rig)
+        {
+            _cameraRig = rig;
+        }
+
+        public void UnbindCameraRig(ICameraRig rig)
+        {
+            if (ReferenceEquals(_cameraRig, rig)) _cameraRig = null;
+        }
+
         public void PlacePlayer(IPlayerAnchor player)
         {
             _player = player;
-            SnapCameras(player.Transform);
+            _cameraRig?.Follow(player.Transform);
             _playerPlaced = true;
         }
 
@@ -542,54 +554,7 @@ namespace Refraction.Presentation
             if (!ReferenceEquals(_player, player)) return;
 
             _player = null;
-            _pinCameras = null;
-        }
-
-        /// <summary>把机位搬到玩家处：RawPosition 没过边界，相机要落 FinalPosition</summary>
-        private void SnapCameras(Transform playerT)
-        {
-            CinemachineVirtualCameraBase[] all = FindObjectsOfType<CinemachineVirtualCameraBase>();
-            List<CinemachineVirtualCameraBase> follows = new();
-
-            for (int i = 0; i < all.Length; i++)
-            {
-                Transform follow = all[i].Follow;
-                if (follow == null || (follow != playerT && !follow.IsChildOf(playerT))) continue;
-
-                follows.Add(all[i]);
-                SnapTo(all[i]);
-            }
-
-            _pinCameras = follows.Count > 0 ? follows.ToArray() : null;
-        }
-
-        // 过门跑动期间逐帧钉住：阻尼跟随会让镜头明显拖后
-        private void PinCameraWhileTransiting()
-        {
-            if (_pinCameras == null) return;
-
-            if (_player == null || !_player.IsTransiting)
-            {
-                _pinCameras = null;
-                return;
-            }
-
-            for (int i = 0; i < _pinCameras.Length; i++) SnapTo(_pinCameras[i]);
-        }
-
-        private static void SnapTo(CinemachineVirtualCameraBase cam)
-        {
-            cam.CancelDamping(true);
-
-            CameraState state = cam.State;
-
-            cam.ForceCameraPosition(state.RawPosition, state.RawOrientation);
-
-            Camera main = Camera.main;
-            if (main != null) main.transform.SetPositionAndRotation(state.FinalPosition, state.FinalOrientation);
-
-            // 收尾必须让下次求值重算：否则强制的 Raw 就成了阻尼起点，跟随点一落定就滑一段
-            cam.CancelDamping();
+            _cameraRig?.Release();
         }
 
         private static int CompareSceneRoots(ISceneRoot a, ISceneRoot b)
@@ -609,7 +574,6 @@ namespace Refraction.Presentation
         private void Update()
         {
             AttachPending();
-            PinCameraWhileTransiting();
             _inputProvider?.Tick();
             TickUiInput();
             TickMapPanel();

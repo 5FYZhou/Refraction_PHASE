@@ -359,7 +359,11 @@ namespace Refraction.Presentation.Actor
             _logic.TakeFallDamage();
 
             if (!_logic.IsAlive) BeginDeath();
-            else _logic.FallBackToLastGrounded();
+            else
+            {
+                _logic.FallBackToLastGrounded();
+                _root?.PlacePlayer(this);
+            }
         }
 
         private void PlayLand()
@@ -484,9 +488,18 @@ namespace Refraction.Presentation.Actor
             SetViewAlpha(_viewBaseColor.a);
         }
 
-        public void RespawnAt(Vector2 pivot) => _logic.SpawnTo(pivot);
+        public void RespawnAt(Vector2 pivot)
+        {
+            _logic.SpawnTo(pivot);
+            _root?.PlacePlayer(this);
+        }
 
-        public bool RespawnToLastGrounded() => _logic.RespawnToLastGrounded();
+        public bool RespawnToLastGrounded()
+        {
+            bool ok = _logic.RespawnToLastGrounded();
+            if (ok) _root?.PlacePlayer(this);
+            return ok;
+        }
 
         private void SetViewAlpha(float alpha)
         {
@@ -618,6 +631,7 @@ namespace Refraction.Presentation.Actor
             if (!_attached) return;
 
             SpawnAtEntry(in evt.Entry, evt.EnterTag, evt.EnterFace);
+            _root?.PlacePlayer(this);
         }
 
         private void SpawnAtEntry(in DoorEntry entry, MovementStateTag enterTag, int enterFace)
