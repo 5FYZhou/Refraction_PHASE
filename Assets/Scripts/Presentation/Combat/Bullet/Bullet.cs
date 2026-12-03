@@ -40,6 +40,8 @@ namespace Refraction.Presentation.Combat
         private int _segTo = -1;
         private Collider2D _hurtOther;
         private HurtBox _hurtBox;
+        private Collider2D _mirrorOther;
+        private IBulletMirror _mirror;
         private Collider2D _hitCollider;
         private bool _bound;
         private bool _throughWall;
@@ -139,6 +141,16 @@ namespace Refraction.Presentation.Combat
             return _hurtBox;
         }
 
+        private IBulletMirror MirrorOf(Collider2D other)
+        {
+            if (other == _mirrorOther) return _mirror;
+
+            _mirrorOther = other;
+            _mirror = other.GetComponentInParent<IBulletMirror>();
+
+            return _mirror;
+        }
+
         public void Apply(in BulletPose pose)
         {
             if (_rb == null) return;
@@ -232,6 +244,29 @@ namespace Refraction.Presentation.Combat
         }
 
         public void ResetTrail() => HoldTrail();
+
+        private bool TryMirror(Vector2 normal)
+        {
+            if (_system == null || _state != BulletState.Flying) return false;
+            if (_velocity.sqrMagnitude < 1e-6f) return false;
+            if (normal.sqrMagnitude < 1e-6f) return false;
+
+            Vector2 dir = Vector2.Reflect(_velocity.normalized, normal.normalized);
+
+            if (dir.sqrMagnitude < 1e-6f) return false;
+
+            float speed = _velocity.magnitude;
+
+            _velocity = dir * speed;
+
+            if (_rb != null) _rb.velocity = _velocity;
+
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+
+            _system.Redirect(_id, dir, speed, 0f);
+
+            return true;
+        }
 
         private void Awake() => CacheLook();
 
@@ -331,6 +366,8 @@ namespace Refraction.Presentation.Combat
             _id = -1;
             _hurtOther = null;
             _hurtBox = null;
+            _mirrorOther = null;
+            _mirror = null;
             _hitCollider = null;
             _bound = false;
             _state = BulletState.Flying;
@@ -397,6 +434,10 @@ namespace Refraction.Presentation.Combat
                 _system.TryEnterTransport(_id, anchor.Logic, anchor.Index);
                 return;
             }
+
+            IBulletMirror mirror = MirrorOf(other);
+
+            if (mirror != null && mirror.TryGetMirrorNormal(other, Position, _velocity, out Vector2 normal) && TryMirror(normal)) return;
 
             // 敌弹打中就收，无敌窗挡掉也收
             HurtBox hurt = HurtBoxOf(other);
