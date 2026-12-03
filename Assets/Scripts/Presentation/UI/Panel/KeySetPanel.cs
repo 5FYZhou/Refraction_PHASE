@@ -21,16 +21,13 @@ namespace Refraction.Presentation.UI
         /// <summary>name 拼出实例名 BtnKey??，label 是行内 Txt 的中文名</summary>
         private static readonly (PlayerKeyTag tag, string name, string label)[] Rows =
         {
-            (PlayerKeyTag.MoveUp, "Up", "上"),
-            (PlayerKeyTag.MoveDown, "Down", "下"),
-            (PlayerKeyTag.MoveLeft, "Left", "左"),
-            (PlayerKeyTag.MoveRight, "Right", "右"),
             (PlayerKeyTag.Jump, "Jump", "跳跃"),
             (PlayerKeyTag.Dash, "Dash", "冲刺"),
             (PlayerKeyTag.Attack, "Attack", "攻击"),
             (PlayerKeyTag.Crouch, "Crouch", "蹲下"),
             (PlayerKeyTag.Charge, "Charge", "充能"),
-            (PlayerKeyTag.Reverse, "Reverse", "反转")
+            (PlayerKeyTag.Reverse, "Reverse", "反转"),
+            (PlayerKeyTag.Interact, "Interact", "交互")
         };
 
         private readonly TMP_Text[] _texts = new TMP_Text[Rows.Length];

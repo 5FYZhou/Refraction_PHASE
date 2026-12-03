@@ -35,7 +35,8 @@ namespace Refraction.Presentation.Input
             PlayerKeyTag.Attack,
             PlayerKeyTag.Crouch,
             PlayerKeyTag.Charge,
-            PlayerKeyTag.Reverse
+            PlayerKeyTag.Reverse,
+            PlayerKeyTag.Interact
         };
 
         private readonly Dictionary<PlayerKeyTag, string> _keys = new();

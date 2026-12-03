@@ -127,7 +127,7 @@ namespace Refraction.Presentation.Actor
         private float _performLeft;
         private bool _awaitingIntro;
         private bool _phase2Played;
-        private bool _phase2BgmPending;
+        private AudioId _bgmAfterPerform;
         private float _explodeAt = -1f;
 
         private GameRoot Root { get; set; }
@@ -219,8 +219,6 @@ namespace Refraction.Presentation.Actor
 
             _awaitingIntro = false;
 
-            PlayBgm(config.phase1Bgm);
-
             BeginIntro();
         }
 
@@ -231,6 +229,16 @@ namespace Refraction.Presentation.Actor
             Root?.Audio?.EnqueueBgm(id, false);
         }
 
+        /// <summary>演出全程静音，演完再播这首；None 表示不夺 BGM</summary>
+        private void ScheduleBgmAfterPerform(AudioId id)
+        {
+            if (id == AudioId.None) return;
+
+            Root?.Audio?.StopBgm();
+
+            _bgmAfterPerform = id;
+        }
+
         /// <summary>出场演出：震屏 + 粒子；二阶段再演一次也走这里，只是不锁玩家</summary>
         private void BeginIntro()
         {
@@ -238,11 +246,15 @@ namespace Refraction.Presentation.Actor
 
             if (config.introTime <= 0f)
             {
+                PlayBgm(config.phase1Bgm);
+
                 SetBodyEnabled(true);
                 return;
             }
 
             ShakeCamera(config.introShakeIntensity, config.introShakeTime);
+
+            ScheduleBgmAfterPerform(config.phase1Bgm);
 
             BeginPerform(config.introTime);
         }
@@ -261,12 +273,7 @@ namespace Refraction.Presentation.Actor
             ShakeCamera(config.phase2ShakeIntensity, config.phase2ShakeTime);
             Root?.Combat?.LockMeetBoss(config.phase2IntroTime);
 
-            if (config.phase2Bgm != AudioId.None)
-            {
-                Root?.Audio?.StopBgm();
-
-                _phase2BgmPending = true;
-            }
+            ScheduleBgmAfterPerform(config.phase2Bgm);
 
             BeginPerform(config.phase2IntroTime);
         }
@@ -504,12 +511,13 @@ namespace Refraction.Presentation.Actor
             _minions?.SetFrozen(false);
             SetBodyEnabled(true);
 
-            if (_phase2BgmPending)
-            {
-                _phase2BgmPending = false;
+            if (_bgmAfterPerform == AudioId.None) return;
 
-                PlayBgm(config.phase2Bgm);
-            }
+            AudioId id = _bgmAfterPerform;
+
+            _bgmAfterPerform = AudioId.None;
+
+            PlayBgm(id);
         }
 
         private void SetBodyEnabled(bool on)
@@ -536,7 +544,7 @@ namespace Refraction.Presentation.Actor
         {
             _performLeft = 0f;
             _awaitingIntro = false;
-            _phase2BgmPending = false;
+            _bgmAfterPerform = AudioId.None;
             _explodeAt = -1f;
 
             Root?.Effects?.StopBossRoar();
@@ -554,7 +562,7 @@ namespace Refraction.Presentation.Actor
             _performLeft = 0f;
             _awaitingIntro = false;
             _phase2Played = false;
-            _phase2BgmPending = false;
+            _bgmAfterPerform = AudioId.None;
             _explodeAt = -1f;
 
             Root?.Effects?.StopBossRoar();

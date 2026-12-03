@@ -36,13 +36,14 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
 | 黑 | 连续切割 | `slashCount` ×（前摇 → 冲 → 后摇） | 每次前摇末重锁方向并记连线距离，冲 2 倍距离或撞墙即结束；次数之间不留空档 |
 | 白 | 扇形持续弹幕 | 前摇 → 持续开火 → 后摇 | 攻击段原地不动；每 `fanLockInterval` 把中线对回玩家 |
 | 白 | 闪现射击 | `blinkRepeats` ×（闪现 → 前摇 → 射击 → 后摇） | 闪现是 `SpawnAt` 直接改位置，落点夹进控制器画的矩形，不做墙体校验 |
-| 白 | 召唤 | 前摇（抖 + 闪） → 召唤 → 后摇 | 小怪种类在螳螂 / 战士里随机，规则与上限复用 `MmflyMinionField` |
+| 白 | 召唤 | 前摇（抖 + 闪） → 召唤 → 后摇 | 小怪种类在螳螂 / 战士里随机，规则与上限复用 `MmflyMinionField`；**只出白形态** |
 
 - 弹反补射：在**弹反触发点**周围 `reboundSpawnRadius` 内随机落点各发一颗，方向锁玩家当前位置。
 - 三处开火各用各的子弹预制体（`fanBulletPrefab` / `blinkBulletPrefab` / `reboundBulletPrefab`）：
   控制器给每个技能各建一个发射器，所以外观与池互不影响；某个留空就只有那个技能不开火，其余照常。
   速度 / 伤害 / 击退也各有一份（`FlylzConfig` 的 `fanBullet` / `blinkBullet` / `reboundBullet`），某项 `speed` 填 0 等于那个技能不开火。
 - 召唤出的小怪永久存在直到死亡；场上数量到 `summonLimit` 时该技能不进池。
+- 召出来的小怪固定白形态（`MmflyMinionField` 的 `whiteOnly`），不像 Mmfly 那样黑白随机。
 - 闪现落点夹进控制器画的长方形（`blinkAreaOffset` / `blinkAreaSize`，Scene 里绿框）：**装配那一刻**折算成世界矩形，
   之后不跟 Boss 漂移，所以 `blinkRepeats` 连闪几次也出不去；尺寸填 0 表示不限制。落在墙里不管。
 - 位移范围攻击的两次「范围伤害」共用同一个攻击盒（`BlackAttackCollider` 的形状），受 `contactInterval` 限制，
@@ -50,11 +51,11 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
 
 ## 四、表现与演出
 
-- 攻击盒：用子物体 `BlackAttackCollider`（多边形 `PolygonCollider2D` + `AttackBox`，形状就是判定范围，不按半径撑开）；
-  没有它才退回旧的 `AttackBox`（预制体里多大就多大）。默认朝右摆，攻击段打开时按锁定角**绕本体原点**转
-  （`localPosition` 一起被转，所以盒子挂在偏离原点的位置也不会转偏；根节点翻号时同样走 `180 − 角`），
-  两种都只在 `FlylzLogic.AttackWindow` 为真的攻击段打开，
-  **不要**在预制体里设成常开——常开等于常驻伤害（其他 AttackBox 一律在装配时强制关掉，也不参与身体开关）。
+- 两根攻击盒分工：`AttackCollider` 是**接触伤害**，跟着身体整体开关（平时一直有效，演出时才一起关）；
+  `BlackAttackCollider` 只给位移范围攻击（多边形 `PolygonCollider2D` + `AttackBox`，形状就是判定范围，不按半径撑开），
+  平时关着，只在 `FlylzLogic.AttackWindow` 为真的攻击段打开。默认朝右摆，攻击段打开时按锁定角**绕本体原点**转
+  （`localPosition` 一起被转，所以盒子挂在偏离原点的位置也不会转偏；根节点翻号时同样走 `180 − 角`）。
+  **不要**在预制体里把 `BlackAttackCollider` 设成常开——常开等于常驻伤害。
 - 攻击范围可视化：从判定盒的真实碰撞形状生成半透明网格（子物体 `RangeFlash`），攻击段亮起红色、按 `rangeFlashTime` 淡出；
   颜色与时长是控制器上的 `rangeFlashColor` / `rangeFlashTime`（0 = 攻击段内常亮）。
 - View：`View` 子物体按锁定角转 z，不夹取（360°）；根节点 `scale.x` 翻号时本地角按 `180 − 角` 反算。
@@ -74,8 +75,9 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
    - `fanBulletPrefab` / `blinkBulletPrefab` / `reboundBulletPrefab`、`bulletMuzzle`、`minionMantisPrefab` / `minionWarriorPrefab`、`minionBlockMask`
    - 七个范围（idealDistance / dashRange / slashRange / fanRange / blinkRange / summonRange / summonRadius）
    - `viewRoot`（留空按名字找 `View`）、`Top` / `Bottom`（演出粒子中点）
-3. 子物体：`ReboundCollider`（`Is Trigger`，加 `FlylzRebound` 由代码自动挂）、`BlackAttackCollider`（多边形 `Collider2D` + `AttackBox` 组件，位移范围攻击的判定形状）；
-   没有 `BlackAttackCollider` 时才退回旧的 `AttackBox`（预制体里多大就多大）。
+3. 子物体：`AttackCollider`（接触伤害的攻击盒，`AttackBox` 组件 + 触发器，形状按身体定，平时一直有效）、
+   `ReboundCollider`（`Is Trigger`，加 `FlylzRebound` 由代码自动挂）、
+   `BlackAttackCollider`（多边形 `Collider2D` + `AttackBox` 组件，位移范围攻击的判定形状，平时关着）。
 4. Boss 房：把这只 Boss 拖到 `BossRoom.boss`；一种 Boss 一轮只打一次，`bossType` 别和别的 Boss 填重。
 
 ## 六、尚未实现
