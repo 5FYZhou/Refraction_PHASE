@@ -17,7 +17,7 @@ MonoBehaviour:
   moveDeceleration: 20
   turnAcceleration: 10
   externalDeceleration: 40
-  maxHealth: 1800
+  maxHealth: 2000
   invulnerableTime: 0
   flashTime: 0.12
   KnockbackDecay: 30
@@ -61,10 +61,10 @@ MonoBehaviour:
   blinkCooldown: 6.5
   summonWindupTime: 1
   summonRadius: 6
-  summonCount: 1
-  summonLimit: 3
+  summonCount: 2
+  summonLimit: 8
   summonRecoverTime: 0.6
-  summonCooldown: 9
+  summonCooldown: 8
   fanBullet:
     speed: 8
     damage: 5
@@ -86,8 +86,8 @@ MonoBehaviour:
   deathTime: 3.5
   deathShakeIntensity: 3.2
   deathShakeTime: 1
-  phase2IntroTime: 0.8
-  phase2ShakeIntensity: 1.2
-  phase2ShakeTime: 1.5
+  phase2IntroTime: 2.5
+  phase2ShakeIntensity: 1.5
+  phase2ShakeTime: 2
   phase1Bgm: 105
   phase2Bgm: 109
