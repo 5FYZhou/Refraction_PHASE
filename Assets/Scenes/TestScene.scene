@@ -6066,7 +6066,7 @@ GameObject:
   - component: {fileID: 825911207}
   m_Layer: 10
   m_HasEditorInfo: 1
-  m_Name: Bound
+  m_Name: BulletBound
   m_TagString: Bound
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6546,7 +6546,7 @@ GameObject:
   m_Layer: 12
   m_HasEditorInfo: 1
   m_Name: CameraBound (1)
-  m_TagString: Bound
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -8018,7 +8018,7 @@ GameObject:
   m_Layer: 12
   m_HasEditorInfo: 1
   m_Name: CameraBound
-  m_TagString: Bound
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

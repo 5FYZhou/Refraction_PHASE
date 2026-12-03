@@ -178,8 +178,6 @@ namespace Refraction.Presentation.CameraRig
         {
             _player = null;
             _activeBound = null;
-            if (_activeVcam != null && _activeVcam.gameObject != null)
-                _activeVcam.gameObject.SetActive(false);
             _activeVcam = null;
         }
 
@@ -233,7 +231,6 @@ namespace Refraction.Presentation.CameraRig
                     bound.Vcam = vcam;
                 }
                 if (vcam != null) ConfigureVcam(vcam, bound.Shape);
-                if (vcam != null && vcam != _selfVcam) vcam.gameObject.SetActive(false);
             }
 
             if (home == null && bounds.Count > 0 && _selfVcam != null)
@@ -242,7 +239,7 @@ namespace Refraction.Presentation.CameraRig
                 home.Vcam = _selfVcam;
             }
 
-            if (_selfVcam != null) ConfigureVcam(_selfVcam, home != null ? home.Shape : null);
+            if (_selfVcam != null) ConfigureVcam(_selfVcam, null);
         }
 
         private void ConfigureVcam(CinemachineVirtualCameraBase vcam, Collider2D shape)
@@ -252,7 +249,7 @@ namespace Refraction.Presentation.CameraRig
             CinemachineConfiner2D confiner = vcam.GetComponent<CinemachineConfiner2D>();
             if (confiner == null) return;
 
-            if (shape != null) confiner.m_BoundingShape2D = shape;
+            confiner.m_BoundingShape2D = shape;
             confiner.m_MaxWindowSize = _cfg.maxOrthoSize;
             confiner.m_Damping = _cfg.confinerDamping;
             confiner.m_Padding = _cfg.confinerPadding;
@@ -267,14 +264,7 @@ namespace Refraction.Presentation.CameraRig
             _activeBound = bound;
             if (next == _activeVcam) return;
 
-            if (next.gameObject != null && !next.gameObject.activeSelf) next.gameObject.SetActive(true);
-
-            if (_activeVcam != null)
-            {
-                _activeVcam.Priority = InactivePriority;
-                if (_activeVcam.gameObject != null) _activeVcam.gameObject.SetActive(false);
-            }
-
+            if (_activeVcam != null) _activeVcam.Priority = InactivePriority;
             _activeVcam = next;
             _activeVcam.Priority = ActivePriority;
         }
