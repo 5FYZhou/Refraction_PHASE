@@ -70,6 +70,8 @@ namespace Refraction.Presentation.Actor
             blackForm,
             config.maxHealth);
 
+        public override void PrepareSpawn(bool black) => blackForm = black;
+
         protected override bool BodyAlive => _logic != null && _logic.IsAlive;
 
         public bool AIEnabled => OpenAI;

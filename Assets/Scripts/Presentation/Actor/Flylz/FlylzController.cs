@@ -423,8 +423,7 @@ namespace Refraction.Presentation.Actor
                 minionWarriorPrefab,
                 minionBlockMask,
                 minionClearance,
-                summonRadius,
-                true);
+                summonRadius);
 
             _logic.BindMinions(_minions);
 
@@ -626,8 +625,7 @@ namespace Refraction.Presentation.Actor
                 minionWarriorPrefab,
                 minionBlockMask,
                 minionClearance,
-                summonRadius,
-                true);
+                summonRadius);
 
             _logic.BindMinions(_minions);
 

@@ -91,6 +91,8 @@ namespace Refraction.Presentation.Actor
             blackForm,
             config.maxHealth);
 
+        public override void PrepareSpawn(bool black) => blackForm = black;
+
         protected override bool BodyAlive => _logic != null && _logic.IsAlive;
 
         public EnemyStateTag CurrentTag => _logic != null ? _logic.CurrentTag : EnemyStateTag.None;

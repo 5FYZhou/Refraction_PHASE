@@ -36,14 +36,13 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
 | 黑 | 连续切割 | `slashCount` ×（前摇 → 冲 → 后摇） | 每次前摇末重锁方向并记连线距离，冲 2 倍距离或撞墙即结束；次数之间不留空档 |
 | 白 | 扇形持续弹幕 | 前摇 → 持续开火 → 后摇 | 攻击段原地不动；每 `fanLockInterval` 把中线对回玩家 |
 | 白 | 闪现射击 | `blinkRepeats` ×（闪现 → 前摇 → 射击 → 后摇） | 闪现是 `SpawnAt` 直接改位置，落点夹进控制器画的矩形，不做墙体校验 |
-| 白 | 召唤 | 前摇（抖 + 闪） → 召唤 → 后摇 | 小怪种类在螳螂 / 战士里随机，规则与上限复用 `MmflyMinionField`；**只出白形态** |
+| 白 | 召唤 | 前摇（抖 + 闪） → 召唤 → 后摇 | 小怪种类在螳螂 / 战士里随机，规则与上限复用 `MmflyMinionField` |
 
 - 弹反补射：在**弹反触发点**周围 `reboundSpawnRadius` 内随机落点各发一颗，方向锁玩家当前位置。
 - 三处开火各用各的子弹预制体（`fanBulletPrefab` / `blinkBulletPrefab` / `reboundBulletPrefab`）：
   控制器给每个技能各建一个发射器，所以外观与池互不影响；某个留空就只有那个技能不开火，其余照常。
   速度 / 伤害 / 击退也各有一份（`FlylzConfig` 的 `fanBullet` / `blinkBullet` / `reboundBullet`），某项 `speed` 填 0 等于那个技能不开火。
 - 召唤出的小怪永久存在直到死亡；场上数量到 `summonLimit` 时该技能不进池。
-- 召出来的小怪固定白形态（`MmflyMinionField` 的 `whiteOnly`），不像 Mmfly 那样黑白随机。
 - 闪现落点夹进控制器画的长方形（`blinkAreaOffset` / `blinkAreaSize`，Scene 里绿框）：**装配那一刻**折算成世界矩形，
   之后不跟 Boss 漂移，所以 `blinkRepeats` 连闪几次也出不去；尺寸填 0 表示不限制。落在墙里不管。
 - 位移范围攻击的两次「范围伤害」共用同一个攻击盒（`BlackAttackCollider` 的形状），受 `contactInterval` 限制，

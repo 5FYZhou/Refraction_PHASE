@@ -19,7 +19,6 @@ namespace Refraction.Presentation.Actor
         private readonly LayerMask _blockMask;
         private readonly float _clearance;
         private readonly float _radius;
-        private readonly bool _whiteOnly;
 
         public MmflyMinionField(
             Transform boss,
@@ -27,8 +26,7 @@ namespace Refraction.Presentation.Actor
             GameObject crawlerPrefab,
             LayerMask blockMask,
             float clearance,
-            float radius,
-            bool whiteOnly = false)
+            float radius)
         {
             _boss = boss;
             _root = boss != null ? boss.parent : null;
@@ -37,7 +35,6 @@ namespace Refraction.Presentation.Actor
             _blockMask = blockMask;
             _clearance = Mathf.Max(0f, clearance);
             _radius = Mathf.Max(0f, radius);
-            _whiteOnly = whiteOnly;
         }
 
         public bool Available => _flyPrefab != null || _crawlerPrefab != null;
@@ -88,7 +85,7 @@ namespace Refraction.Presentation.Actor
                 }
 
                 // Start 还没跑，这时定形态才会进出生快照；预制体若存成未激活，先定形态再唤醒
-                minion.PrepareSpawn(!_whiteOnly && _rng.Next(2) == 0);
+                minion.PrepareSpawn(_rng.Next(2) == 0);
 
                 if (!go.activeSelf) go.SetActive(true);
 
