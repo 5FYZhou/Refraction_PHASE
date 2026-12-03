@@ -55,9 +55,7 @@ namespace Refraction.Presentation.CameraRig
         private Transform _player;
         private CameraConfig _cfg;
         private bool _boundsReady;
-#if UNITY_EDITOR
-        private int _debugFrames;
-#endif
+        private int _entryCutFrames;
 
         private float _omniAmp;
         private float _omniDuration;
@@ -111,15 +109,13 @@ namespace Refraction.Presentation.CameraRig
         {
             TickShake(deltaTime);
 
+            if (_entryCutFrames > 0 && --_entryCutFrames == 0 && _brain != null)
+                _brain.m_DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Style.EaseInOut, _cfg.switchBlendTime);
+
             if (_player == null || _selector == null) return;
 
             CameraBound bound = _selector.Select(_player.position, _cfg);
             if (bound != _activeBound) ApplySelection(bound);
-
-#if UNITY_EDITOR
-            if (++_debugFrames % 120 == 0)
-                Debug.Log($"[镜头诊断] 玩家={_player.position} selector={_selector.Current?.name ?? "无"} active={_activeBound?.name ?? "无"} vcam={_activeVcam?.name ?? "无"}", this);
-#endif
         }
 
         private void TickShake(float deltaTime)
@@ -152,6 +148,30 @@ namespace Refraction.Presentation.CameraRig
             if (_selfVcam != null) _selfVcam.Follow = target;
 
             ApplySelection(_selector != null ? _selector.Select(target.position, _cfg) : null);
+
+            if (_cfg != null && _cfg.sceneEntryCut && _brain != null)
+            {
+                _brain.m_DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Style.Cut, 0f);
+                _entryCutFrames = 2;
+            }
+
+            SnapActive();
+        }
+
+        private void SnapActive()
+        {
+            CinemachineVirtualCameraBase vcam = _activeVcam != null ? _activeVcam : _selfVcam;
+            if (vcam == null) return;
+
+            vcam.CancelDamping(true);
+
+            CameraState state = vcam.State;
+            vcam.ForceCameraPosition(state.RawPosition, state.RawOrientation);
+
+            Camera main = Camera.main;
+            if (main != null) main.transform.SetPositionAndRotation(state.FinalPosition, state.FinalOrientation);
+
+            vcam.CancelDamping();
         }
 
         public void Release()
@@ -257,10 +277,6 @@ namespace Refraction.Presentation.CameraRig
 
             _activeVcam = next;
             _activeVcam.Priority = ActivePriority;
-
-#if UNITY_EDITOR
-            Debug.Log($"[镜头诊断] 切块 {_activeBound?.name ?? "兜底"} -> vcam {_activeVcam.name} pri={ActivePriority}", this);
-#endif
         }
 
         private void OnRequestCameraShake(RequestCameraShake evt)
