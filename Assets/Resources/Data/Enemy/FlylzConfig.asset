@@ -67,7 +67,7 @@ MonoBehaviour:
   summonCooldown: 8
   fanBullet:
     speed: 8
-    damage: 5
+    damage: 10
     knockback: 6
   blinkBullet:
     speed: 20
