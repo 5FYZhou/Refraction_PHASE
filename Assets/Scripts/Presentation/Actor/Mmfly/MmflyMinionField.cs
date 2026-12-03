@@ -19,6 +19,7 @@ namespace Refraction.Presentation.Actor
         private readonly LayerMask _blockMask;
         private readonly float _clearance;
         private readonly float _radius;
+        private readonly WorldArea _area;
 
         public MmflyMinionField(
             Transform boss,
@@ -26,7 +27,8 @@ namespace Refraction.Presentation.Actor
             GameObject crawlerPrefab,
             LayerMask blockMask,
             float clearance,
-            float radius)
+            float radius,
+            WorldArea area = null)
         {
             _boss = boss;
             _root = boss != null ? boss.parent : null;
@@ -35,6 +37,7 @@ namespace Refraction.Presentation.Actor
             _blockMask = blockMask;
             _clearance = Mathf.Max(0f, clearance);
             _radius = Mathf.Max(0f, radius);
+            _area = area;
         }
 
         public bool Available => _flyPrefab != null || _crawlerPrefab != null;
@@ -137,6 +140,7 @@ namespace Refraction.Presentation.Actor
                 float radius = _radius * Mathf.Sqrt((float)_rng.NextDouble());
                 Vector2 point = (Vector2)_boss.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
 
+                if (_area != null && !_area.Contains(point)) continue;
                 if (Physics2D.OverlapCircle(point, _clearance, _blockMask) != null) continue;
 
                 pos = point;

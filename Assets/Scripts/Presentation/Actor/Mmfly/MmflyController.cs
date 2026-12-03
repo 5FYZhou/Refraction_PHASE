@@ -105,6 +105,15 @@ namespace Refraction.Presentation.Actor
         [SerializeField]
         private float minionClearance = 0.5f;
 
+        [Header("召唤范围")]
+        [Tooltip("召唤落点的世界区间中心相对出生位置的偏移（单位）：装配时折算成世界坐标，之后不跟 Boss 走。")]
+        [SerializeField]
+        private Vector2 summonAreaOffset = Vector2.zero;
+
+        [Tooltip("召唤落点的世界区间尺寸（单位，宽×高）：0 或负数表示那一轴不限制。")]
+        [SerializeField]
+        private Vector2 summonAreaSize = new(14f, 9f);
+
         private const string ReboundChildName = "ReboundCollider";
         private const string ViewChildName = "View";
         private const string TopChildName = "Top";
@@ -134,6 +143,8 @@ namespace Refraction.Presentation.Actor
 
         private MmflyLogic _logic;
         private MmflyMinionField _minions;
+        private WorldArea _summonArea;
+        private Rect _summonRect;
         private BulletLauncher _bullets;
 
         private EnemyTint _tint;
@@ -369,13 +380,16 @@ namespace Refraction.Presentation.Actor
             _hurtFlash = new(Root.Effects, transform, config.flashTime);
             _logic = new MmflyLogic(moveMotor, config, _hurtFlash, blackForm, true, RangeOf(), bulletMuzzle);
 
+            _summonArea ??= BuildSummonArea();
+
             _minions = new MmflyMinionField(
                 transform,
                 minionFlyPrefab,
                 minionCrawlerPrefab,
                 minionBlockMask,
                 minionClearance,
-                summonRadius);
+                summonRadius,
+                _summonArea);
 
             _logic.BindMinions(_minions);
 
@@ -575,13 +589,16 @@ namespace Refraction.Presentation.Actor
             _logic = new MmflyLogic(moveMotor, config, _hurtFlash, _spawn.InitialBlack, true, RangeOf(), bulletMuzzle);
             _logic.SetHealth(_spawn.InitialHealth);
 
+            _summonArea ??= BuildSummonArea();
+
             _minions = new MmflyMinionField(
                 transform,
                 minionFlyPrefab,
                 minionCrawlerPrefab,
                 minionBlockMask,
                 minionClearance,
-                summonRadius);
+                summonRadius,
+                _summonArea);
 
             _logic.BindMinions(_minions);
 
@@ -610,6 +627,16 @@ namespace Refraction.Presentation.Actor
 
         /// <summary>Scene 里画的那几个圈与逻辑判定共用同一份值，改一处两边一起变</summary>
         private MmflyRange RangeOf() => new(diveRange, barrageRange, summonRange, summonRadius, idealDistance);
+
+        /// <summary>召唤区间：装配时把出生点 + 偏移 + 尺寸折算成世界矩形，之后不再跟 Boss 走</summary>
+        private WorldArea BuildSummonArea()
+        {
+            Vector2 center = (Vector2)transform.position + summonAreaOffset;
+
+            _summonRect = new Rect(center - summonAreaSize * 0.5f, summonAreaSize);
+
+            return new WorldArea(_summonRect, minionClearance);
+        }
 
         private void ResetView()
         {
@@ -788,6 +815,13 @@ namespace Refraction.Presentation.Actor
 
             Gizmos.color = new Color(1f, 0.9f, 0.3f, 0.8f);
             Gizmos.DrawWireSphere(transform.position, summonRadius);
+
+            Rect summon = _built
+                ? _summonRect
+                : new Rect((Vector2)transform.position + summonAreaOffset - summonAreaSize * 0.5f, summonAreaSize);
+
+            Gizmos.color = new Color(0.4f, 0.75f, 1f, 0.85f);
+            Gizmos.DrawWireCube(summon.center, summon.size);
 
             if (bulletPrefab != null) EnemyGizmos.DrawMuzzle(transform, bulletMuzzle);
         }

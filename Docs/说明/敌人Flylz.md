@@ -43,6 +43,8 @@ Approach：朝玩家缓慢靠（带轻微横向摆动），到理想距离 → D
   控制器给每个技能各建一个发射器，所以外观与池互不影响；某个留空就只有那个技能不开火，其余照常。
   速度 / 伤害 / 击退也各有一份（`FlylzConfig` 的 `fanBullet` / `blinkBullet` / `reboundBullet`），某项 `speed` 填 0 等于那个技能不开火。
 - 召唤出的小怪永久存在直到死亡；场上数量到 `summonLimit` 时该技能不进池。
+- 召唤落点除了在 `summonRadius` 圆面内，还必须落在**世界召唤区间**里（`summonAreaOffset` / `summonAreaSize`，Scene 里蓝框）：
+  区间在装配那一刻按出生点折算成世界矩形，之后不跟 Boss 漂移；某一轴尺寸填 0 表示那一轴不限制。
 - 闪现落点夹进控制器画的长方形（`blinkAreaOffset` / `blinkAreaSize`，Scene 里绿框）：**装配那一刻**折算成世界矩形，
   之后不跟 Boss 漂移，所以 `blinkRepeats` 连闪几次也出不去；尺寸填 0 表示不限制。落在墙里不管。
 - 位移范围攻击的两次「范围伤害」共用同一个攻击盒（`BlackAttackCollider` 的形状），受 `contactInterval` 限制，

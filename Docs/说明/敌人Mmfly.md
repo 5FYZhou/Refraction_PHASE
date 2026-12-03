@@ -95,6 +95,8 @@
 | 后摇 | 随机方向匀速浮动 | 随机浮动距离 / `floatSpeed` |
 
 - 小怪从 `minionFlyPrefab`（飞行）与 `minionCrawlerPrefab`（爬行）里随机取一种，形态（黑 / 白）也随机，在 `summonRadius` 圆面内随机落点。
+- 落点还要落在**世界召唤区间**里（`summonAreaOffset` / `summonAreaSize`，Scene 里蓝框）：区间在装配那一刻按出生点折算成世界矩形，
+  之后不跟 Boss 漂移，所以 Boss 逼近到远处也不会把小怪撒出房间；某一轴尺寸填 0 表示那一轴不限制。
 - 落点用 `minionBlockMask` 做净空检测，撞墙就重摇（最多 12 次，摇不到就少召一只）。
 - **上限**：场上这只 Boss 召出且还活着的小怪数 ≥ `summonLimit` 时，召唤不进技能池。
 - 小怪是独立注册进 `EnemyMgr` 的普通敌人；Boss 回收 / 全体刷新时连同它们一起清掉。
