@@ -41,10 +41,6 @@ namespace Refraction.Presentation.CameraRig
         [SerializeField]
         private CameraConfig config;
 
-        [Tooltip("生成房间 vcam 的模板。留空走 Resources/Prefabs/CameraVcamTemplate。")]
-        [SerializeField]
-        private GameObject vcamTemplate;
-
         private GameRoot _root;
         private CinemachineImpulseSource _omniSource;
         private CinemachineVirtualCameraBase _selfVcam;
@@ -208,8 +204,8 @@ namespace Refraction.Presentation.CameraRig
                 _brain.m_DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Style.EaseInOut, _cfg.switchBlendTime);
 
             IReadOnlyList<CameraBound> bounds = CameraBound.All;
-            GameObject template = vcamTemplate != null ? vcamTemplate : Resources.Load<GameObject>(ResPath.CameraVcamTemplate);
-            if (template == null) Debug.LogWarning("[镜头] 缺 vcam 模板：多房间生成 vcam 被跳过。", this);
+            GameObject prefab = Resources.Load<GameObject>(ResPath.CameraVcam);
+            if (prefab == null) Debug.LogWarning("[镜头] 缺 VirtualCamera prefab：多房间生成 vcam 被跳过。", this);
 
             CameraBound home = null;
             for (int i = 0; i < bounds.Count; i++)
@@ -224,9 +220,16 @@ namespace Refraction.Presentation.CameraRig
                 }
 
                 CinemachineVirtualCameraBase vcam = bound.Vcam;
-                if (vcam == null && template != null)
+                if (vcam == null && prefab != null)
                 {
-                    GameObject go = Instantiate(template, bound.transform);
+                    GameObject go = Instantiate(prefab, bound.transform);
+                    // prefab 带 CameraController：留着会多注册一份 scene root 与震屏订阅
+                    CameraController extra = go.GetComponent<CameraController>();
+                    if (extra != null)
+                    {
+                        extra.enabled = false;
+                        Destroy(extra);
+                    }
                     vcam = go.GetComponent<CinemachineVirtualCameraBase>();
                     bound.Vcam = vcam;
                 }
@@ -239,7 +242,7 @@ namespace Refraction.Presentation.CameraRig
                 home.Vcam = _selfVcam;
             }
 
-            if (_selfVcam != null) ConfigureVcam(_selfVcam, null);
+            if (_selfVcam != null) ConfigureVcam(_selfVcam, home?.Shape);
         }
 
         private void ConfigureVcam(CinemachineVirtualCameraBase vcam, Collider2D shape)

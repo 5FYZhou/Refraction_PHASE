@@ -13,7 +13,7 @@ namespace Refraction.Foundation
         public const string CameraConfig = "Data/Settings/CameraConfig";
 
         public const string BulletPrefab = "Prefabs/Bullet/Bullet";
-        public const string CameraVcamTemplate = "Prefabs/CameraVcamTemplate";
+        public const string CameraVcam = "Prefabs/Camera/VirtualCamera";
         public const string AfterimagePrefab = "Prefabs/AfterImage";
         public const string PlayerHeadPrefab = "Prefabs/PlayerHead";
 
