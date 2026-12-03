@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:yousandi.cn,2023:
 --- !u!1 &5805576137573717
 GameObject:
@@ -1870,10 +1870,16 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: -1.85205, y: -1.8147982}
-      - {x: -0.26260018, y: -0.93773293}
-      - {x: -0.24136722, y: 0.84279543}
-      - {x: -1.9101769, y: 1.8602345}
+    - - {x: -0.6225649, y: 0.12480903}
+      - {x: 0.31530654, y: -0.40671682}
+      - {x: -0.70653987, y: -0.9555399}
+      - {x: -1.5964957, y: -1.3262385}
+      - {x: 0.36708307, y: -1.1625918}
+      - {x: 1.1660752, y: -0.9502299}
+      - {x: 1.8673534, y: -0.48632902}
+      - {x: 1.1593516, y: 0.017487437}
+      - {x: 0.28161526, y: 0.38459685}
+      - {x: -1.4366482, y: 0.5523963}
   m_UseDelaunayMesh: 0
 --- !u!1 &2087328072166986342
 GameObject:
@@ -3788,7 +3794,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2.5012498, y: 1, z: 1}
+  m_LocalScale: {x: 3.2516246, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6580779660606322851}
@@ -5230,7 +5236,7 @@ MonoBehaviour:
   viewTurnSpeed: 540
   reboundFlashTime: 0.18
   minionMantisPrefab: {fileID: 8808637644688469431, guid: e66ea1977a5bafe43b714edb023563c0, type: 3}
-  minionWarriorPrefab: {fileID: 8808637644688469431, guid: 574542c6cc61ae64db5b3a0293a93b09, type: 3}
+  minionWarriorPrefab: {fileID: 8808637644688469431, guid: 71e328970b3a73548b086f633f18aa8b, type: 3}
   minionBlockMask:
     serializedVersion: 2
     m_Bits: 64
