@@ -12,6 +12,7 @@ namespace Refraction.Presentation.CameraRig
         private CameraBound _current;
         private CameraBound _pending;
         private int _frames;
+        private bool _initialized;
 
         public CameraBoundSelector(IReadOnlyList<CameraBound> bounds = null)
         {
@@ -38,7 +39,8 @@ namespace Refraction.Presentation.CameraRig
                 float depth = 0f;
                 if (bound != _current && minDepth > 0f)
                 {
-                    depth = bound.Depth(point, minDepth);
+                    // 采样上限必须高于阈值：Depth 在 [0,上限) 二分，传阈值本身会让结果恒小于阈值
+                    depth = bound.Depth(point, minDepth * 2f);
                     if (depth < minDepth) continue;
                 }
 
@@ -48,6 +50,13 @@ namespace Refraction.Presentation.CameraRig
                     bestPriority = bound.Priority;
                     bestDepth = depth;
                 }
+            }
+
+            if (!_initialized)
+            {
+                _initialized = true;
+                _current = best;
+                return _current;
             }
 
             if (best == _current)

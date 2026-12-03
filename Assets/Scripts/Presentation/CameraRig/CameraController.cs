@@ -1,13 +1,19 @@
-﻿using Cinemachine;
+﻿using System.Collections.Generic;
+using Cinemachine;
+using Refraction.Data;
+using Refraction.Foundation;
 using Refraction.Logic.Events;
 using UnityEngine;
 
 namespace Refraction.Presentation.CameraRig
 {
-    /// <summary>镜头震动：单向震动直接推一格冲量，四向抖动靠每帧轮换方向连发小脉冲</summary>
+    /// <summary>镜头：多房间选块与 priority 切换，外加单向 / 四向震动</summary>
     /// <remarks>震动只对挂了 CinemachineImpulseListener 的 Virtual Camera 生效，通道必须与那边的 ChannelMask 一致</remarks>
-    public sealed class CameraController : MonoBehaviour, ISceneRoot, IRenderTicked
+    public sealed class CameraController : MonoBehaviour, ISceneRoot, IRenderTicked, ICameraRig
     {
+        private const int ActivePriority = 10;
+        private const int InactivePriority = 0;
+
         private static readonly Vector2[] OmniDirections =
         {
             Vector2.right,
@@ -31,8 +37,27 @@ namespace Refraction.Presentation.CameraRig
         [SerializeField]
         private float omniFrequency = 20f;
 
+        [Tooltip("镜头选块参数。留空走 Resources/Data/Settings/CameraConfig。")]
+        [SerializeField]
+        private CameraConfig config;
+
+        [Tooltip("生成房间 vcam 的模板。留空走 Resources/Prefabs/CameraVcamTemplate。")]
+        [SerializeField]
+        private GameObject vcamTemplate;
+
         private GameRoot _root;
         private CinemachineImpulseSource _omniSource;
+        private CinemachineVirtualCameraBase _selfVcam;
+        private CinemachineBrain _brain;
+        private CameraBoundSelector _selector;
+        private CameraBound _activeBound;
+        private CinemachineVirtualCameraBase _activeVcam;
+        private Transform _player;
+        private CameraConfig _cfg;
+        private bool _boundsReady;
+#if UNITY_EDITOR
+        private int _debugFrames;
+#endif
 
         private float _omniAmp;
         private float _omniDuration;
@@ -40,7 +65,11 @@ namespace Refraction.Presentation.CameraRig
         private float _omniAcc;
         private int _omniIndex;
 
-        private void Awake() => EnsureSource();
+        private void Awake()
+        {
+            EnsureSource();
+            _selfVcam = GetComponent<CinemachineVirtualCameraBase>();
+        }
 
         private void OnEnable() => EventBus<RequestCameraShake>.Subscribe(OnRequestCameraShake);
 
@@ -54,17 +83,46 @@ namespace Refraction.Presentation.CameraRig
         private void Start()
         {
             _root = GameRoot.Instance;
-            if (_root != null) _root.RegisterSceneRoot(this);
+            if (_root == null) return;
+            _root.BindCameraRig(this);
+            _root.RegisterSceneRoot(this);
         }
 
         private void OnDestroy()
         {
-            if (_root != null) _root.UnregisterSceneRoot(this);
+            if (_root == null) return;
+            _root.UnbindCameraRig(this);
+            _root.UnregisterSceneRoot(this);
         }
 
-        public void Attach() => EnsureSource();
+        public void Attach()
+        {
+            EnsureSource();
+            _root ??= GameRoot.Instance;
+            if (_root != null)
+            {
+                _root.BindCameraRig(this);
+                _root.RegisterSceneRoot(this);
+            }
+            PrepareBounds();
+        }
 
         public void RenderTick(float deltaTime)
+        {
+            TickShake(deltaTime);
+
+            if (_player == null || _selector == null) return;
+
+            CameraBound bound = _selector.Select(_player.position, _cfg);
+            if (bound != _activeBound) ApplySelection(bound);
+
+#if UNITY_EDITOR
+            if (++_debugFrames % 120 == 0)
+                Debug.Log($"[镜头诊断] 玩家={_player.position} selector={_selector.Current?.name ?? "无"} active={_activeBound?.name ?? "无"} vcam={_activeVcam?.name ?? "无"}", this);
+#endif
+        }
+
+        private void TickShake(float deltaTime)
         {
             if (_omniRemain <= 0f || deltaTime <= 0f) return;
 
@@ -78,6 +136,131 @@ namespace Refraction.Presentation.CameraRig
                 _omniAcc -= step;
                 FireOmniPulse(step);
             }
+        }
+
+        public void Follow(Transform target)
+        {
+            PrepareBounds();
+            _player = target;
+
+            IReadOnlyList<CameraBound> bounds = CameraBound.All;
+            for (int i = 0; i < bounds.Count; i++)
+            {
+                CinemachineVirtualCameraBase vcam = bounds[i] != null ? bounds[i].Vcam : null;
+                if (vcam != null) vcam.Follow = target;
+            }
+            if (_selfVcam != null) _selfVcam.Follow = target;
+
+            ApplySelection(_selector != null ? _selector.Select(target.position, _cfg) : null);
+        }
+
+        public void Release()
+        {
+            _player = null;
+            _activeBound = null;
+            if (_activeVcam != null && _activeVcam.gameObject != null)
+                _activeVcam.gameObject.SetActive(false);
+            _activeVcam = null;
+        }
+
+        public void SwitchBound(CameraBound bound) => ApplySelection(bound);
+
+        public Vector3 Position
+        {
+            get
+            {
+                if (_activeVcam != null) return _activeVcam.State.FinalPosition;
+                if (_selfVcam != null) return _selfVcam.State.FinalPosition;
+                Camera main = Camera.main;
+                return main != null ? main.transform.position : Vector3.zero;
+            }
+        }
+
+        private void PrepareBounds()
+        {
+            if (_boundsReady) return;
+            _boundsReady = true;
+
+            _cfg = config != null ? config : CameraConfig.Default;
+            _selector = new CameraBoundSelector();
+
+            Camera main = Camera.main;
+            if (main != null) _brain = main.GetComponent<CinemachineBrain>();
+            if (_brain != null)
+                _brain.m_DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Style.EaseInOut, _cfg.switchBlendTime);
+
+            IReadOnlyList<CameraBound> bounds = CameraBound.All;
+            GameObject template = vcamTemplate != null ? vcamTemplate : Resources.Load<GameObject>(ResPath.CameraVcamTemplate);
+            if (template == null) Debug.LogWarning("[镜头] 缺 vcam 模板：多房间生成 vcam 被跳过。", this);
+
+            CameraBound home = null;
+            for (int i = 0; i < bounds.Count; i++)
+            {
+                CameraBound bound = bounds[i];
+                if (bound == null) continue;
+
+                if (_selfVcam != null && bound.Vcam == _selfVcam)
+                {
+                    home = bound;
+                    continue;
+                }
+
+                CinemachineVirtualCameraBase vcam = bound.Vcam;
+                if (vcam == null && template != null)
+                {
+                    GameObject go = Instantiate(template, bound.transform);
+                    vcam = go.GetComponent<CinemachineVirtualCameraBase>();
+                    bound.Vcam = vcam;
+                }
+                if (vcam != null) ConfigureVcam(vcam, bound.Shape);
+                if (vcam != null && vcam != _selfVcam) vcam.gameObject.SetActive(false);
+            }
+
+            if (home == null && bounds.Count > 0 && _selfVcam != null)
+            {
+                home = bounds[0];
+                home.Vcam = _selfVcam;
+            }
+
+            if (_selfVcam != null) ConfigureVcam(_selfVcam, home != null ? home.Shape : null);
+        }
+
+        private void ConfigureVcam(CinemachineVirtualCameraBase vcam, Collider2D shape)
+        {
+            vcam.Priority = InactivePriority;
+
+            CinemachineConfiner2D confiner = vcam.GetComponent<CinemachineConfiner2D>();
+            if (confiner == null) return;
+
+            if (shape != null) confiner.m_BoundingShape2D = shape;
+            confiner.m_MaxWindowSize = _cfg.maxOrthoSize;
+            confiner.m_Damping = _cfg.confinerDamping;
+            confiner.m_Padding = _cfg.confinerPadding;
+            confiner.InvalidateCache();
+        }
+
+        private void ApplySelection(CameraBound bound)
+        {
+            CinemachineVirtualCameraBase next = bound != null && bound.Vcam != null ? bound.Vcam : _selfVcam;
+            if (next == null) return;
+
+            _activeBound = bound;
+            if (next == _activeVcam) return;
+
+            if (next.gameObject != null && !next.gameObject.activeSelf) next.gameObject.SetActive(true);
+
+            if (_activeVcam != null)
+            {
+                _activeVcam.Priority = InactivePriority;
+                if (_activeVcam.gameObject != null) _activeVcam.gameObject.SetActive(false);
+            }
+
+            _activeVcam = next;
+            _activeVcam.Priority = ActivePriority;
+
+#if UNITY_EDITOR
+            Debug.Log($"[镜头诊断] 切块 {_activeBound?.name ?? "兜底"} -> vcam {_activeVcam.name} pri={ActivePriority}", this);
+#endif
         }
 
         private void OnRequestCameraShake(RequestCameraShake evt)

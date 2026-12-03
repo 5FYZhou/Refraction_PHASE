@@ -52,6 +52,7 @@ namespace Refraction.Tests
             CameraBoundSelector selector = new(new[] { a });
             _config.hysteresisFrames = 2;
 
+            Assert.AreSame(a, selector.Select(Vector2.zero, _config), "首帧在块内直接认领当前块");
             Assert.AreSame(a, selector.Select(new Vector2(5f, 5f), _config), "第一帧还没确认出块，先保持原块");
             Assert.IsNull(selector.Select(new Vector2(5f, 5f), _config), "连续两帧都没块才回退到手摆 vcam");
         }
@@ -86,6 +87,7 @@ namespace Refraction.Tests
             CameraBoundSelector selector = new(new[] { a, b });
             _config.hysteresisFrames = 3;
 
+            Assert.AreSame(a, selector.Select(Vector2.zero, _config), "首帧在 A 内直接认领 A");
             Vector2 point = new(4f, 0f);
             Assert.AreSame(a, selector.Select(point, _config), "第一帧不切");
             Assert.AreSame(a, selector.Select(point, _config), "第二帧不切");
