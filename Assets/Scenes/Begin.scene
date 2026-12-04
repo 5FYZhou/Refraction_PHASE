@@ -316,6 +316,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5038222199280633815, guid: d2c0d6f3c57e3e94c85932f948cfc04e, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 632.6686
+      objectReference: {fileID: 0}
+    - target: {fileID: 5038222199280633815, guid: d2c0d6f3c57e3e94c85932f948cfc04e, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 333.9703
+      objectReference: {fileID: 0}
+    - target: {fileID: 5038222199280633815, guid: d2c0d6f3c57e3e94c85932f948cfc04e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5038222199280633815, guid: d2c0d6f3c57e3e94c85932f948cfc04e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 373.01
+      objectReference: {fileID: 0}
     - target: {fileID: 7935074041181026666, guid: d2c0d6f3c57e3e94c85932f948cfc04e, type: 3}
       propertyPath: m_Name
       value: BeginPanel
