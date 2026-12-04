@@ -380,7 +380,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -443,6 +443,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2805253468891491995, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
+      propertyPath: m_SortingLayer
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2805253468891491995, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
+      propertyPath: m_SortingLayerID
+      value: 1611506855
+      objectReference: {fileID: 0}
     - target: {fileID: 4492115629568869392, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
       propertyPath: m_Name
       value: Player
@@ -457,7 +465,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6816121756941216886, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
       insertIndex: -1
       addedObject: {fileID: 866970207}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5410664997594490224, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 456497620}
   m_SourcePrefab: {fileID: 100100000, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
 --- !u!1 &313651109
 GameObject:
@@ -525,7 +536,7 @@ MonoBehaviour:
   m_NormalMapDistance: 3
   m_NormalMapQuality: 2
   m_UseNormalMap: 0
-  m_ShadowIntensityEnabled: 0
+  m_ShadowIntensityEnabled: 1
   m_ShadowIntensity: 0.75
   m_ShadowVolumeIntensityEnabled: 0
   m_ShadowVolumeIntensity: 0.75
@@ -645,7 +656,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -735,7 +746,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -825,7 +836,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -835,6 +846,198 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!1 &456497616 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5410664997594490224, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
+  m_PrefabInstance: {fileID: 304577657}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &456497619 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 2805253468891491995, guid: c971767fc8408e141af0d5a5646b1a58, type: 3}
+  m_PrefabInstance: {fileID: 304577657}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &456497620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456497616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7db70e0ea77f5ac47a8f4565a9406397, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_ShadowGroup: 0
+  m_Priority: 0
+  m_ComponentVersion: 6
+  m_HasRenderer: 1
+  m_UseRendererSilhouette: 1
+  m_CastsShadows: 1
+  m_SelfShadows: 0
+  m_AlphaCutoff: 0.1
+  m_ApplyToSortingLayers: 00000000a7a40d60
+  m_ShapePath:
+  - {x: -0.9936366, y: -1.1063637, z: 0}
+  - {x: -0.9936366, y: 1.1063637, z: 0}
+  - {x: 0.9936366, y: 1.1063637, z: 0}
+  - {x: 0.9936366, y: -1.1063637, z: 0}
+  m_ShapePathHash: 0
+  m_InstanceId: 0
+  m_ShadowShape2DComponent: {fileID: 456497619}
+  m_ShadowShape2DProvider:
+    rid: 4255079291826208802
+  m_ShadowCastingSource: 2
+  m_ShadowMesh:
+    rid: 4255079291826208798
+  m_CastingOption: 1
+  m_PreviousTrimEdge: 0.09
+  m_PreviousEdgeProcessing: 1
+  m_PreviousShadowCastingSource: 2
+  m_PreviousShadowShape2DSource: {fileID: 456497619}
+  m_SelectionSources:
+    rid: 4255079291826208799
+  references:
+    version: 2
+    RefIds:
+    - rid: 4255079291826208798
+      type: {class: ShadowMesh2D, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
+      data:
+        m_Vertices:
+        - position: {x: 0.36983693, y: -1.0172727, z: 0}
+          tangent: {x: -1, y: 0, z: -0.53450555, w: -1.0172727}
+        - position: {x: -0.53450555, y: -1.0172727, z: 0}
+          tangent: {x: -1, y: 0, z: -0.9045454, w: -0.87774944}
+        - position: {x: -0.9045454, y: -0.87774944, z: 0}
+          tangent: {x: -1, y: 0, z: -0.9045454, w: 0.3278628}
+        - position: {x: -0.9045454, y: 0.3278628, z: 0}
+          tangent: {x: -1, y: 0, z: -0.52669585, w: 1.0172727}
+        - position: {x: -0.52669585, y: 1.0172727, z: 0}
+          tangent: {x: -1, y: 0, z: -0.48673648, w: 1.0172727}
+        - position: {x: -0.48673648, y: 1.0172727, z: 0}
+          tangent: {x: -1, y: 0, z: 0.09391196, w: 0.50534004}
+        - position: {x: 0.09391196, y: 0.50534004, z: 0}
+          tangent: {x: -1, y: 0, z: 0.9045454, w: -0.67698133}
+        - position: {x: 0.9045454, y: -0.67698133, z: 0}
+          tangent: {x: -1, y: 0, z: 0.9045454, w: -0.98287624}
+        - position: {x: 0.9045454, y: -0.98287624, z: 0}
+          tangent: {x: -1, y: 0, z: 0.36983693, w: -1.0172727}
+        - position: {x: 0.36983693, y: -1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: -0.53450555, w: -1.0172727}
+        - position: {x: -0.53450555, y: -1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: 0.36983693, w: -1.0172727}
+        - position: {x: 0.36983693, y: -1.0172727, z: 0}
+          tangent: {x: 1, y: 0, z: -0.53450555, w: -1.0172727}
+        - position: {x: 0.36983693, y: -1.0172727, z: 0}
+          tangent: {x: 3, y: 0, z: -0.53450555, w: -1.0172727}
+        - position: {x: -0.53450555, y: -1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: -0.9045454, w: -0.87774944}
+        - position: {x: -0.9045454, y: -0.87774944, z: 0}
+          tangent: {x: 0, y: 0, z: -0.53450555, w: -1.0172727}
+        - position: {x: -0.53450555, y: -1.0172727, z: 0}
+          tangent: {x: 1, y: 0, z: -0.9045454, w: -0.87774944}
+        - position: {x: -0.53450555, y: -1.0172727, z: 0}
+          tangent: {x: 3, y: 0, z: -0.9045454, w: -0.87774944}
+        - position: {x: -0.9045454, y: -0.87774944, z: 0}
+          tangent: {x: 0, y: 0, z: -0.9045454, w: 0.3278628}
+        - position: {x: -0.9045454, y: 0.3278628, z: 0}
+          tangent: {x: 0, y: 0, z: -0.9045454, w: -0.87774944}
+        - position: {x: -0.9045454, y: -0.87774944, z: 0}
+          tangent: {x: 1, y: 0, z: -0.9045454, w: 0.3278628}
+        - position: {x: -0.9045454, y: -0.87774944, z: 0}
+          tangent: {x: 3, y: 0, z: -0.9045454, w: 0.3278628}
+        - position: {x: -0.9045454, y: 0.3278628, z: 0}
+          tangent: {x: 0, y: 0, z: -0.52669585, w: 1.0172727}
+        - position: {x: -0.52669585, y: 1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: -0.9045454, w: 0.3278628}
+        - position: {x: -0.9045454, y: 0.3278628, z: 0}
+          tangent: {x: 1, y: 0, z: -0.52669585, w: 1.0172727}
+        - position: {x: -0.9045454, y: 0.3278628, z: 0}
+          tangent: {x: 3, y: 0, z: -0.52669585, w: 1.0172727}
+        - position: {x: -0.52669585, y: 1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: -0.48673648, w: 1.0172727}
+        - position: {x: -0.48673648, y: 1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: -0.52669585, w: 1.0172727}
+        - position: {x: -0.52669585, y: 1.0172727, z: 0}
+          tangent: {x: 1, y: 0, z: -0.48673648, w: 1.0172727}
+        - position: {x: -0.52669585, y: 1.0172727, z: 0}
+          tangent: {x: 3, y: 0, z: -0.48673648, w: 1.0172727}
+        - position: {x: -0.48673648, y: 1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: 0.09391196, w: 0.50534004}
+        - position: {x: 0.09391196, y: 0.50534004, z: 0}
+          tangent: {x: 0, y: 0, z: -0.48673648, w: 1.0172727}
+        - position: {x: -0.48673648, y: 1.0172727, z: 0}
+          tangent: {x: 1, y: 0, z: 0.09391196, w: 0.50534004}
+        - position: {x: -0.48673648, y: 1.0172727, z: 0}
+          tangent: {x: 3, y: 0, z: 0.09391196, w: 0.50534004}
+        - position: {x: 0.09391196, y: 0.50534004, z: 0}
+          tangent: {x: 0, y: 0, z: 0.9045454, w: -0.67698133}
+        - position: {x: 0.9045454, y: -0.67698133, z: 0}
+          tangent: {x: 0, y: 0, z: 0.09391196, w: 0.50534004}
+        - position: {x: 0.09391196, y: 0.50534004, z: 0}
+          tangent: {x: 1, y: 0, z: 0.9045454, w: -0.67698133}
+        - position: {x: 0.09391196, y: 0.50534004, z: 0}
+          tangent: {x: 3, y: 0, z: 0.9045454, w: -0.67698133}
+        - position: {x: 0.9045454, y: -0.67698133, z: 0}
+          tangent: {x: 0, y: 0, z: 0.9045454, w: -0.98287624}
+        - position: {x: 0.9045454, y: -0.98287624, z: 0}
+          tangent: {x: 0, y: 0, z: 0.9045454, w: -0.67698133}
+        - position: {x: 0.9045454, y: -0.67698133, z: 0}
+          tangent: {x: 1, y: 0, z: 0.9045454, w: -0.98287624}
+        - position: {x: 0.9045454, y: -0.67698133, z: 0}
+          tangent: {x: 3, y: 0, z: 0.9045454, w: -0.98287624}
+        - position: {x: 0.9045454, y: -0.98287624, z: 0}
+          tangent: {x: 0, y: 0, z: 0.36983693, w: -1.0172727}
+        - position: {x: 0.36983693, y: -1.0172727, z: 0}
+          tangent: {x: 0, y: 0, z: 0.9045454, w: -0.98287624}
+        - position: {x: 0.9045454, y: -0.98287624, z: 0}
+          tangent: {x: 1, y: 0, z: 0.36983693, w: -1.0172727}
+        - position: {x: 0.9045454, y: -0.98287624, z: 0}
+          tangent: {x: 3, y: 0, z: 0.36983693, w: -1.0172727}
+        m_Indices: 00000000090000000a0000000a0000000100000000000000010000000d0000000e0000000e000000020000000100000002000000110000001200000012000000030000000200000003000000150000001600000016000000040000000300000004000000190000001a0000001a0000000500000004000000050000001d0000001e0000001e000000060000000500000006000000210000002200000022000000070000000600000007000000250000002600000026000000080000000700000008000000290000002a0000002a0000000000000008000000000000000b0000000c000000010000000f00000010000000020000001300000014000000030000001700000018000000040000001b0000001c000000050000001f00000020000000060000002300000024000000070000002700000028000000080000002b0000002c000000
+        m_LocalBounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0.9045454, y: 1.0172727, z: 0}
+        m_EdgeProcessing: 1
+        m_TrimEdge: 0.09
+        m_FlipX: 0
+        m_FlipY: 0
+        m_InitialTrim: 0.09
+    - rid: 4255079291826208799
+      type: {class: Shadow2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
+      data:
+        m_SelectedHashCode: -423558575
+        m_SelectedSource:
+          rid: 4255079291826208800
+        m_Provider2DCache:
+          rid: 4255079291826208801
+    - rid: 4255079291826208800
+      type: {class: Shadow2DProviderSource, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
+      data:
+        m_HashCode: -423558575
+        m_SourceType: 2
+        m_MenuPriority: 1
+        m_MenuName:
+          m_Text: SpriteRenderer
+          m_Image: {fileID: 0}
+          m_Tooltip: Implemented by ShadowShape2DProvider_SpriteRenderer
+        m_Provider:
+          rid: 4255079291826208802
+        m_Component: {fileID: 456497619}
+    - rid: 4255079291826208801
+      type: {class: ShadowShape2DProviderCache, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
+      data:
+        m_Cache:
+        - m_Key:
+            m_TypeName: ShadowShape2DProvider_SpriteRenderer
+            m_Component: {fileID: 456497619}
+            m_UsesComponent: 1
+          m_Value:
+            m_Provider:
+              rid: 4255079291826208802
+    - rid: 4255079291826208802
+      type: {class: ShadowShape2DProvider_SpriteRenderer, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
+      data: 
 --- !u!4 &462296275 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4124415318847232567, guid: ba7418f94a046c944af7f09f3fd34be1, type: 3}
@@ -5987,7 +6190,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -6077,7 +6280,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -6307,7 +6510,7 @@ MonoBehaviour:
   m_BlendStyleIndex: 0
   m_FalloffIntensity: 0.482
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.14
+  m_Intensity: 0.1
   m_LightVolumeIntensity: 1
   m_LightVolumeIntensityEnabled: 0
   m_ApplyToSortingLayers: 00000000a7a40d60
@@ -6319,7 +6522,7 @@ MonoBehaviour:
   m_NormalMapDistance: 3
   m_NormalMapQuality: 2
   m_UseNormalMap: 0
-  m_ShadowIntensityEnabled: 0
+  m_ShadowIntensityEnabled: 1
   m_ShadowIntensity: 0.75
   m_ShadowVolumeIntensityEnabled: 0
   m_ShadowVolumeIntensity: 0.75
@@ -6513,7 +6716,7 @@ MonoBehaviour:
   m_BlendStyleIndex: 0
   m_FalloffIntensity: 0.5
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.7
+  m_Intensity: 0.9
   m_LightVolumeIntensity: 1
   m_LightVolumeIntensityEnabled: 0
   m_ApplyToSortingLayers: 00000000a7a40d60
@@ -6944,7 +7147,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -7399,7 +7602,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -7489,7 +7692,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -7679,7 +7882,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -8037,7 +8240,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 1
+  m_PresetInfoIsWorld: 0
 --- !u!223 &1754589221
 Canvas:
   m_ObjectHideFlags: 0
@@ -8337,7 +8540,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+  m_Color: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -9302,15 +9505,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5726145645812451377, guid: 8b8f4ca88bd65ff4c81ef1be9148f498, type: 3}
       propertyPath: m_Color.b
-      value: 0.05882353
+      value: 0.039215688
       objectReference: {fileID: 0}
     - target: {fileID: 5726145645812451377, guid: 8b8f4ca88bd65ff4c81ef1be9148f498, type: 3}
       propertyPath: m_Color.g
-      value: 0.05882353
+      value: 0.039215688
       objectReference: {fileID: 0}
     - target: {fileID: 5726145645812451377, guid: 8b8f4ca88bd65ff4c81ef1be9148f498, type: 3}
       propertyPath: m_Color.r
-      value: 0.05882353
+      value: 0.039215688
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

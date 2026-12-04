@@ -12,6 +12,7 @@ using Refraction.Presentation.Effects;
 using Refraction.Presentation.Level;
 using Refraction.Presentation.UI;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Refraction.Presentation.Actor
 {
@@ -112,6 +113,8 @@ namespace Refraction.Presentation.Actor
         private bool _warnedNoView;
 
         private SpriteRenderer _viewRenderer;
+        private Light2D _spriteLight;
+        private Sprite _lightSprite;
         private Color _viewBaseColor = Color.white;
         private float _blinkElapsed;
         private ChargeBarView _chargeBar;
@@ -552,6 +555,8 @@ namespace Refraction.Presentation.Actor
             }
 #endif
 
+            SyncLightSprite();
+
             if (_dead)
             {
                 TickDeathVisual(deltaTime);
@@ -667,6 +672,27 @@ namespace Refraction.Presentation.Actor
 
             _viewRenderer = view.GetComponent<SpriteRenderer>();
             if (_viewRenderer != null) _viewBaseColor = _viewRenderer.color;
+
+            Light2D[] lights = view.GetComponentsInChildren<Light2D>(true);
+            for (int i = 0; i < lights.Length; i++)
+            {
+                if (lights[i].lightType == Light2D.LightType.Sprite)
+                {
+                    _spriteLight = lights[i];
+                    break;
+                }
+            }
+        }
+
+        private void SyncLightSprite()
+        {
+            if (_spriteLight == null || _viewRenderer == null) return;
+
+            Sprite sprite = _viewRenderer.sprite;
+            if (sprite == _lightSprite) return;
+
+            _lightSprite = sprite;
+            _spriteLight.lightCookieSprite = sprite;
         }
 
         private void WarnNoView()
