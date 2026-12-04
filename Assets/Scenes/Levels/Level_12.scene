@@ -524,6 +524,53 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!1 &587500674
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 7
+  m_Component:
+  - component: {fileID: 587500676}
+  - component: {fileID: 587500675}
+  m_Layer: 0
+  m_HasEditorInfo: 1
+  m_Name: CreditsAfterBossDefeat
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &587500675
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 587500674}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63974dec6b8d72f4aa4386435f43b3c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  config: {fileID: 11400000, guid: 28ff53a5acaea0844be00325c073dfd4, type: 2}
+  enterDelay: 0.3
+--- !u!4 &587500676
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 587500674}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &735474071
 GameObject:
   m_ObjectHideFlags: 0
@@ -1633,7 +1680,7 @@ Transform:
   m_GameObject: {fileID: 1466504234}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000008033914, y: -0.000000051134474, z: -4.1080996e-15, w: 1}
-  m_LocalPosition: {x: -3.3331857, y: 28.047787, z: -10.000001}
+  m_LocalPosition: {x: -3.286413, y: 28.224117, z: -10.000001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2494,35 +2541,35 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[0].x
-      value: 48.45245
+      value: 40.871464
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[0].y
-      value: 43.708415
+      value: 43.9038
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[1].x
-      value: -20.451608
+      value: -14.042941
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[1].y
-      value: 43.752303
+      value: 43.947693
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[2].x
-      value: -20.38798
+      value: -13.979313
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[2].y
-      value: 22.02459
+      value: 22.259054
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[3].x
-      value: 48.551667
+      value: 40.89253
       objectReference: {fileID: 0}
     - target: {fileID: 1608222951710579637, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Points.m_Paths.Array.data[0].Array.data[3].y
-      value: 22.118324
+      value: 22.079247
       objectReference: {fileID: 0}
     - target: {fileID: 2170234014242201190, guid: fec13df0112ff4644943f987abe78752, type: 3}
       propertyPath: m_Follow
@@ -2614,3 +2661,4 @@ SceneRoots:
   - {fileID: 1304448589}
   - {fileID: 233021819}
   - {fileID: 1537502715}
+  - {fileID: 587500676}
