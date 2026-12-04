@@ -1,3 +1,4 @@
+using Refraction.Foundation;
 using Refraction.Logic.Level;
 using Refraction.Presentation.Combat;
 using UnityEngine;
@@ -94,7 +95,7 @@ namespace Refraction.Presentation.Level
         {
             if (_sprite == null) return;
 
-            Color color = _world == WorldPolarity.Black ? Color.black : Color.white;
+            Color color = ColorInvert.Of(_designColor, _world == WorldPolarity.Black);
             color.a = _designColor.a * _fade;
 
             _sprite.color = color;

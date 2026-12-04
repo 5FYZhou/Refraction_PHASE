@@ -1,3 +1,4 @@
+using Refraction.Foundation;
 using Refraction.Logic;
 using Refraction.Logic.Level;
 using UnityEngine;
@@ -160,7 +161,7 @@ namespace Refraction.Presentation.Level
             if (_sprite == null) return;
 
             // 底色跟着世界走，只有透明度归这里管，反色与闪烁互不覆盖；淡入进度再乘一层
-            Color color = _world == WorldPolarity.Black ? Color.black : Color.white;
+            Color color = ColorInvert.Of(_designColor, _world == WorldPolarity.Black);
             color.a = _designColor.a * _alpha * _fade;
             _sprite.color = color;
         }

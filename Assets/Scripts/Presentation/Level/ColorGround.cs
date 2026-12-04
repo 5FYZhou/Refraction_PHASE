@@ -1,9 +1,10 @@
+using Refraction.Foundation;
 using Refraction.Logic.Level;
 using UnityEngine;
 
 namespace Refraction.Presentation.Level
 {
-    /// <summary>彩面地面：只在指定极性的世界存在，另一极性下整块消失（不参与反色），碰撞体一并关掉</summary>
+    /// <summary>彩面地面：只在指定极性的世界存在，另一极性下整块消失（碰撞体一并关掉）；可见时底色随世界反色</summary>
     public sealed class ColorGround : MonoBehaviour, IReverse, IReverseFade
     {
         /// <summary>地面层级，与 TagManager 第 7 项 Ground 对应，索引 6</summary>
@@ -60,7 +61,7 @@ namespace Refraction.Presentation.Level
             if (_sprite != null)
             {
                 // 先取色再决定显隐：隐藏那一拍也要把颜色刷对，不然切回来会闪一帧旧色
-                Color color = _world == WorldPolarity.Black ? Color.black : Color.white;
+                Color color = ColorInvert.Of(_designColor, _world == WorldPolarity.Black);
                 color.a = _designColor.a * _fade;
 
                 _sprite.color = color;

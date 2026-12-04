@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c54bf0e5fe474cb4da3e13c1fb26bab7, type: 3}
   m_Name: WorldReverseVisualConfig
   m_EditorClassIdentifier: 
-  fadeInDuration: 0.3
+  fadeInDuration: 0.2
