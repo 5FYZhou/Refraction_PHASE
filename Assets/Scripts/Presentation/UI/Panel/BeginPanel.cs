@@ -17,6 +17,8 @@ namespace Refraction.Presentation.UI
 
         private const string SettingButtonName = "BtnSetting";
 
+        private const string CreditsButtonName = "BtnCredits";
+
         private const string ExitButtonName = "BtnExit";
 
         private bool _starting;
@@ -44,6 +46,9 @@ namespace Refraction.Presentation.UI
                     break;
                 case SettingButtonName:
                     root.UIMgr.ShowPanel<SettingsPanel>();
+                    break;
+                case CreditsButtonName:
+                    root.UIMgr.ShowPanel<CreditsPanel>(panel => panel.Play(false));
                     break;
                 case ExitButtonName:
                     QuitGame();

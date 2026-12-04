@@ -9990,7 +9990,7 @@ Transform:
   m_GameObject: {fileID: 1466504234}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000008033914, y: -0.000000051134474, z: -4.1080996e-15, w: 1}
-  m_LocalPosition: {x: -10.125811, y: 8.639818, z: -10}
+  m_LocalPosition: {x: -8.24111, y: 8.638557, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10472,8 +10472,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u5145\u80FD\u540E\u6309L\u8FDB\u884C\u6B8B\u5F71\u51B2\u523A\n\u653B\u51FB\u8FDE\u7EBF\u7684\u6B8B\u5F71
-    \u89E6\u53D1\u5B50\u5F39\u6298\u8DC3\n\u9020\u6210\u9AD8\u989D\u8D2F\u7A7F\u4F24\u5BB3"
+  m_text: "\u5145\u80FD\u540E\u6309L\u8FDB\u884C\u6B8B\u5F71\u51B2\u523A\n\u5C04\u51FB\u8FDE\u7EBF\u7684\u6B8B\u5F71
+    \u89E6\u53D1\u5B50\u5F39\u6298\u8DC3\n\u5E76\u6FC0\u6D3B\u8FDE\u7EBF\u9020\u6210\u9AD8\u989D\u4F24\u5BB3"
   m_enableAdvanceTextProcess: 0
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d0e534c02515d36498f96cdf21472b25, type: 2}
