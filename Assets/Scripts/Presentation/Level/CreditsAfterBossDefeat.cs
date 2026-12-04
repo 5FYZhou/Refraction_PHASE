@@ -10,7 +10,7 @@ namespace Refraction.Presentation.Level
     /// 爆炸按 flashDelay 排在闪白刚亮的那一刻、并且是在物理帧里判定的——所以接管要等闪白亮满
     /// 再加 enterDelay，否则时间被冻住（timeScale = 0）就再也轮不到爆炸。
     /// 接管时字幕的黑场藏在白幕后头，保持段与淡出沿用闪白自己的时长，中间不会漏出游戏画面。只触发一次。</remarks>
-    public sealed class CreditsAfterBossDefeat : MonoBehaviour
+    public sealed class CreditsAfterBossDefeat : MonoBehaviour, ISceneRoot, IRenderTicked
     {
         [Tooltip("Boss 参数资产：只用来读死亡闪白与爆炸的时长，留空按 1.1 秒兜底")]
         [SerializeField]
@@ -22,15 +22,29 @@ namespace Refraction.Presentation.Level
         private float enterDelay = 0.3f;
 
         private FlylzController _boss;
+        private GameRoot _root;
         private float _deadAt = -1f;
         private bool _played;
 
+        public int Order => SceneOrder.World;
+
         private void Start()
+        {
+            _root = GameRoot.Instance;
+            _root?.RegisterSceneRoot(this);
+        }
+
+        private void OnDestroy()
+        {
+            if (_root != null) _root.UnregisterSceneRoot(this);
+        }
+
+        public void Attach()
         {
             _boss = FindObjectOfType<FlylzController>(true);
         }
 
-        private void Update()
+        public void RenderTick(float deltaTime)
         {
             if (_played || _boss == null || !_boss.IsDead) return;
 

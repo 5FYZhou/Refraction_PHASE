@@ -35,6 +35,7 @@ namespace Refraction.Presentation.Combat
         private Damage _damage;
         private BulletState _state;
         private Vector2 _velocity;
+        private Vector2 _previousPosition;
         private int _id = -1;
         private int _segFrom = -1;
         private int _segTo = -1;
@@ -416,6 +417,25 @@ namespace Refraction.Presentation.Combat
             return _velocity.sqrMagnitude > 1e-6f ? -_velocity.normalized : Vector2.up;
         }
 
+        private float ProjectileRadius
+        {
+            get
+            {
+                if (_colliders == null || _colliders.Length == 0) return 0f;
+
+                float radius = 0f;
+
+                foreach (Collider2D col in _colliders)
+                {
+                    if (col == null || !col.enabled) continue;
+
+                    radius = Mathf.Max(radius, col.bounds.extents.magnitude);
+                }
+
+                return radius;
+            }
+        }
+
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (other == null || _system == null) return;
@@ -437,7 +457,12 @@ namespace Refraction.Presentation.Combat
 
             IBulletMirror mirror = MirrorOf(other);
 
-            if (mirror != null && mirror.TryGetMirrorNormal(other, Position, _velocity, out Vector2 normal) && TryMirror(normal)) return;
+            // 上一物理步的位置，镜面按线段求交
+            _previousPosition = Position - _velocity * Time.fixedDeltaTime;
+
+            if (mirror != null &&
+                mirror.TryGetMirrorNormal(other, _previousPosition, Position, _velocity, ProjectileRadius, out Vector2 normal) &&
+                TryMirror(normal)) return;
 
             // 敌弹打中就收，无敌窗挡掉也收
             HurtBox hurt = HurtBoxOf(other);

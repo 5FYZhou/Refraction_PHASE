@@ -1,4 +1,4 @@
-using Refraction.Foundation;
+﻿using Refraction.Foundation;
 using Refraction.Logic.Level;
 using Refraction.Presentation.Combat;
 using UnityEngine;
@@ -17,44 +17,220 @@ namespace Refraction.Presentation.Level
         private WorldPolarity _world = WorldPolarity.White;
         private float _fade = 1f;
 
-        public bool TryGetMirrorNormal(Collider2D surface, Vector2 point, Vector2 velocity, out Vector2 normal)
+        public bool TryGetMirrorNormal(
+    Collider2D surface,
+    Vector2 previousPosition,
+    Vector2 currentPosition,
+    Vector2 velocity,
+    float projectileRadius,
+    out Vector2 normal)
         {
-            Collider2D body = surface != null ? surface : GetComponent<Collider2D>();
+            Collider2D body = surface != null
+                ? surface
+                : GetComponent<Collider2D>();
 
             if (body == null)
             {
-                normal = transform.up;
+                normal = -velocity.normalized;
                 return true;
             }
 
-            Vector2 delta = point - body.ClosestPoint(point);
-
-            if (delta.sqrMagnitude > 1e-6f)
-            {
-                normal = delta.normalized;
-                return true;
-            }
-
-            // 已经陷进体内：最近点退化成自身，改按离哪个面近取法线
             if (body is BoxCollider2D box)
             {
-                Vector2 local = (Vector2)box.transform.InverseTransformPoint(point) - box.offset;
-                Vector2 half = box.size * 0.5f;
+                normal = BoxNormal(
+                    box,
+                    previousPosition,
+                    currentPosition,
+                    velocity,
+                    projectileRadius);
 
-                float dx = Mathf.Abs(local.x) / Mathf.Max(half.x, 1e-4f);
-                float dy = Mathf.Abs(local.y) / Mathf.Max(half.y, 1e-4f);
-
-                Vector2 axis = dx >= dy
-                    ? new Vector2(Mathf.Sign(local.x), 0f)
-                    : new Vector2(0f, Mathf.Sign(local.y));
-
-                normal = box.transform.TransformDirection(axis).normalized;
-                return true;
+                return normal.sqrMagnitude > 1e-6f;
             }
 
-            normal = velocity.sqrMagnitude > 1e-6f ? -velocity.normalized : transform.up;
+            // 非 BoxCollider2D 暂时采用最近点法线
+            Vector2 delta = currentPosition - body.ClosestPoint(currentPosition);
 
-            return true;
+            normal = delta.sqrMagnitude > 1e-6f
+                ? delta.normalized
+                : -velocity.normalized;
+
+            return normal.sqrMagnitude > 1e-6f;
+        }
+
+        /// <summary>
+        /// 通过运动线段与扩张后的盒子求交，确定实际入射面。
+        /// 扩张量用于补偿子弹碰撞体自身尺寸。
+        /// </summary>
+        private static Vector2 BoxNormal(
+            BoxCollider2D box,
+            Vector2 previousPosition,
+            Vector2 currentPosition,
+            Vector2 velocity,
+            float projectileRadius)
+        {
+            Transform t = box.transform;
+
+            Vector2 start =
+                (Vector2)t.InverseTransformPoint(previousPosition) - box.offset;
+
+            Vector2 end =
+                (Vector2)t.InverseTransformPoint(currentPosition) - box.offset;
+
+            Vector2 delta = end - start;
+
+            Vector2 half = box.size * 0.5f;
+
+            // 将世界空间包围半径换算为局部空间扩张量
+            Vector3 scale = t.lossyScale;
+
+            float radiusX = projectileRadius /
+                Mathf.Max(Mathf.Abs(scale.x), 1e-6f);
+
+            float radiusY = projectileRadius /
+                Mathf.Max(Mathf.Abs(scale.y), 1e-6f);
+
+            half += new Vector2(radiusX, radiusY);
+
+            Vector2 normal = Vector2.zero;
+
+            float enter = 0f;
+            float exit = 1f;
+
+            float scoreX = Mathf.Abs(delta.x) / Mathf.Max(half.x, 1e-6f);
+            float scoreY = Mathf.Abs(delta.y) / Mathf.Max(half.y, 1e-6f);
+
+            bool hitX = ClipAxis(
+                start.x,
+                delta.x,
+                -half.x,
+                half.x,
+                new Vector2(-1f, 0f),
+                new Vector2(1f, 0f),
+                scoreX,
+                ref enter,
+                ref exit,
+                ref normal);
+
+            bool hitY = ClipAxis(
+                start.y,
+                delta.y,
+                -half.y,
+                half.y,
+                new Vector2(0f, -1f),
+                new Vector2(0f, 1f),
+                scoreY,
+                ref enter,
+                ref exit,
+                ref normal);
+
+            if (hitX && hitY && enter <= exit && enter <= 1f)
+            {
+                if (normal.sqrMagnitude > 1e-6f)
+                {
+                    return t.TransformDirection(normal).normalized;
+                }
+            }
+
+            // 退化情况：起点已经位于扩张盒内部，或线段没有有效交点。
+            // 优先根据上一帧位置选择最近的实际外表面。
+            normal = NearestFaceNormal(start, half, delta);
+
+            return t.TransformDirection(normal).normalized;
+        }
+
+        /// <summary>对一个坐标轴执行 slab 区间裁剪</summary>
+        private static bool ClipAxis(
+            float origin,
+            float direction,
+            float min,
+            float max,
+            Vector2 minNormal,
+            Vector2 maxNormal,
+            float score,
+            ref float enter,
+            ref float exit,
+            ref Vector2 normal)
+        {
+            if (Mathf.Abs(direction) < 1e-7f)
+            {
+                return origin >= min && origin <= max;
+            }
+
+            float t1 = (min - origin) / direction;
+            float t2 = (max - origin) / direction;
+
+            Vector2 n1 = minNormal;
+            Vector2 n2 = maxNormal;
+
+            if (t1 > t2)
+            {
+                (t1, t2) = (t2, t1);
+                (n1, n2) = (n2, n1);
+            }
+
+            const float epsilon = 1e-5f;
+
+            if (t1 > enter + epsilon ||
+                (Mathf.Abs(t1 - enter) <= epsilon &&
+                 score > 0f &&
+                 (normal.sqrMagnitude < 1e-6f)))
+            {
+                enter = t1;
+                normal = n1;
+            }
+
+            exit = Mathf.Min(exit, t2);
+
+            return enter <= exit;
+        }
+
+        /// <summary>退化情况：选择距离上一帧位置最近的外表面</summary>
+        private static Vector2 NearestFaceNormal(
+            Vector2 point,
+            Vector2 half,
+            Vector2 direction)
+        {
+            float left = Mathf.Abs(point.x + half.x);
+            float right = Mathf.Abs(half.x - point.x);
+            float bottom = Mathf.Abs(point.y + half.y);
+            float top = Mathf.Abs(half.y - point.y);
+
+            Vector2 best = Vector2.zero;
+            float minDistance = float.PositiveInfinity;
+
+            CheckFace(Vector2.left, left, direction, ref best, ref minDistance);
+            CheckFace(Vector2.right, right, direction, ref best, ref minDistance);
+            CheckFace(Vector2.down, bottom, direction, ref best, ref minDistance);
+            CheckFace(Vector2.up, top, direction, ref best, ref minDistance);
+
+            if (best.sqrMagnitude > 1e-6f)
+                return best;
+
+            // 最后兜底：选择归一化位移较大的轴
+            float x = Mathf.Abs(direction.x) / Mathf.Max(half.x, 1e-6f);
+            float y = Mathf.Abs(direction.y) / Mathf.Max(half.y, 1e-6f);
+
+            return x > y
+                ? new Vector2(-Mathf.Sign(direction.x), 0f)
+                : new Vector2(0f, -Mathf.Sign(direction.y));
+        }
+
+        private static void CheckFace(
+            Vector2 candidate,
+            float distance,
+            Vector2 direction,
+            ref Vector2 best,
+            ref float minDistance)
+        {
+            // 法线必须朝向子弹来路
+            if (Vector2.Dot(candidate, direction) >= 0f)
+                return;
+
+            if (distance >= minDistance)
+                return;
+
+            minDistance = distance;
+            best = candidate;
         }
 
         private void Awake()
