@@ -9,6 +9,16 @@ namespace Refraction.Foundation
 
         public static Color Of(Color color, bool invert) => invert ? Of(color) : color;
 
+        public static Color OfGlow(Color color)
+        {
+            Color.RGBToHSV(color, out float h, out float s, out float v);
+            Color inverted = Color.HSVToRGB(Mathf.Repeat(h + 0.5f, 1f), s, v, true);
+            inverted.a = color.a;
+            return inverted;
+        }
+
+        public static Color OfGlow(Color color, bool invert) => invert ? OfGlow(color) : color;
+
         /// <summary>颜色随生命模块的彩键不参与翻转，只有白键渐变（纯 alpha 淡出）才是精确的</summary>
         public static ParticleSystem.MinMaxGradient Of(ParticleSystem.MinMaxGradient gradient)
         {

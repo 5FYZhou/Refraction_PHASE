@@ -21,6 +21,8 @@ namespace Refraction.Presentation.Combat
 
         private static readonly int EnemyBulletMask = (1 << DefaultLayer) | (1 << EnemyLayer);
 
+        private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
+
         [SerializeField] private Color particleColor;
 
         private BulletPool _pool;
@@ -53,6 +55,10 @@ namespace Refraction.Presentation.Combat
         private Color[] _spriteColors;
         private Gradient[] _trailGradients;
         private Gradient[] _trailGradientsInverted;
+        private Renderer[] _glowRenderers;
+        private MaterialPropertyBlock[] _glowBlocks;
+        private Color[] _glowBaseColors;
+        private int _glowCount;
         private bool _inverted;
 
         public Vector2 Position => _rb != null ? _rb.position : (Vector2)transform.position;
@@ -293,6 +299,36 @@ namespace Refraction.Presentation.Combat
             _spriteColors = new Color[_sprites.Length];
 
             for (int i = 0; i < _sprites.Length; i++) _spriteColors[i] = _sprites[i].color;
+
+            CacheGlow();
+        }
+
+        private void CacheGlow()
+        {
+            int count = _trails.Length + _sprites.Length;
+
+            _glowRenderers = new Renderer[count];
+            _glowBlocks = new MaterialPropertyBlock[count];
+            _glowBaseColors = new Color[count];
+            _glowCount = 0;
+
+            CollectGlow(_trails);
+            CollectGlow(_sprites);
+        }
+
+        private void CollectGlow(Renderer[] renderers)
+        {
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+
+                if (renderer.sharedMaterial == null || !renderer.sharedMaterial.HasProperty(GlowColorId)) continue;
+
+                _glowRenderers[_glowCount] = renderer;
+                _glowBlocks[_glowCount] = new MaterialPropertyBlock();
+                _glowBaseColors[_glowCount] = renderer.sharedMaterial.GetColor(GlowColorId);
+                _glowCount++;
+            }
         }
 
         private void ToggleInvert()
@@ -310,6 +346,13 @@ namespace Refraction.Presentation.Combat
 
             for (int i = 0; i < _trails.Length; i++)
                 _trails[i].colorGradient = _inverted ? _trailGradientsInverted[i] : _trailGradients[i];
+
+            for (int i = 0; i < _glowCount; i++)
+            {
+                MaterialPropertyBlock block = _glowBlocks[i];
+                block.SetColor(GlowColorId, ColorInvert.OfGlow(_glowBaseColors[i], _inverted));
+                _glowRenderers[i].SetPropertyBlock(block);
+            }
         }
 
         private void HoldTrail()

@@ -56,5 +56,5 @@ Material:
     m_Floats: []
     m_Colors:
     - White: {r: 1, g: 1, b: 1, a: 1}
-    - _GlowColor: {r: 0.39543092, g: 1.9033052, b: 2.1244743, a: 1}
+    - _GlowColor: {r: 0.3202937, g: 1.5416514, b: 1.7207954, a: 1}
   m_BuildTextureStacks: []
