@@ -114,6 +114,7 @@ namespace Refraction.Presentation.Actor
 
         private SpriteRenderer _viewRenderer;
         private Light2D _spriteLight;
+        private bool _spriteLightWasActive;
         private Sprite _lightSprite;
         private Color _viewBaseColor = Color.white;
         private float _blinkElapsed;
@@ -465,6 +466,7 @@ namespace Refraction.Presentation.Actor
             _root.Effects?.SetChargeDash(ViewCenter(), Vector2.zero, false, 0f);
             _root.Effects?.PlayPlayerDie(ViewCenter(), _playerDieColor);
 
+            if (_spriteLight != null) _spriteLight.gameObject.SetActive(false);
             SetCollidersEnabled(false);
         }
 
@@ -487,6 +489,7 @@ namespace Refraction.Presentation.Actor
             _deathElapsed = 0f;
             _blinkElapsed = 0f;
 
+            if (_spriteLight != null) _spriteLight.gameObject.SetActive(_spriteLightWasActive);
             SetCollidersEnabled(true);
             SetViewAlpha(_viewBaseColor.a);
         }
@@ -679,6 +682,7 @@ namespace Refraction.Presentation.Actor
                 if (lights[i].lightType == Light2D.LightType.Sprite)
                 {
                     _spriteLight = lights[i];
+                    _spriteLightWasActive = lights[i].gameObject.activeSelf;
                     break;
                 }
             }
