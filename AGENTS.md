@@ -3,7 +3,7 @@
 > 本文件是所有参与「折光·PHASE」工程的 AI Agent 的**最高行为宪章**。
 > 任何代码生成、修改、重构必须严格无条件遵守以下纪律。
 
-工程底盘：Unity（团结引擎 2022.3.62t17）、2D + URP、Input System、**无 asmdef**（全部代码在 `Assembly-CSharp`）。
+工程底盘：Unity（团结引擎 2022.3.62t17）、2D + URP、Input System、**七个 asmdef**（见 §2）。
 
 ---
 
@@ -12,15 +12,16 @@
 你在本工程的任何代码改动，最终的唯一验收标准是执行并全绿通过：
 
 ```bash
-dotnet build Assembly-CSharp.csproj
+pwsh Tools/compile-gate.ps1
 ```
 
-- **通过判据**：**0 error**。
-- **警告基线**：记在 `Tools/compile-gate.json`（当前 2 条 `CS0649`：`GameRoot._uiMgr` / `_resMgr`）。
-  - **新增任何 warning 视为不合规**，不许用 `#pragma warning disable` 掩盖。
-  - `MSB3277`（`System.Net.Http` 版本冲突）来自团结引擎自带的 netstandard shim，与代码无关，不作为判据。
-- 推荐用 `pwsh Tools/compile-gate.ps1` 代替裸 build：它现场重扫文件表（避免 csproj 清单过期漏编），
-  并顺带验上面 §2 的越层引用与 §5 的"只有 GameRoot 有 Update / FixedUpdate"。
+- **通过判据**：**0 error**，且输出 `GATE OK`。
+- 它按 asmdef 逐个程序集建临时工程再编译：**引用没写在 asmdef 里就是 `CS0246`**，
+  边界因此由编译器兜底；脚本另外保留越层 `using` 与「只有 `GameRoot` 有 Update / FixedUpdate」两条文本守卫。
+- **警告基线**：记在 `Tools/compile-gate.json`（2026-12-08 封印：0 条）。**新增任何 warning 视为不合规**，
+  不许用 `#pragma warning disable` 掩盖。`MSB3277`（`System.Net.Http` 版本冲突）来自引擎 netstandard shim，不计。
+- **裸 build 不再是等价判据**：全仓代码进 asmdef 后 Unity 不再生成 `Assembly-CSharp.csproj`（会消失）。
+  要手工编一次，就编 Unity 生成的 `Refraction.Presentation.csproj` 这类工程——它的 `<ProjectReference>` 会带上下游程序集。
 - 编辑器内编译（团结引擎）同样必须 0 error；两者不一致时以编辑器为准并回头查出原因。
 
 ---
@@ -44,12 +45,25 @@ dotnet build Assembly-CSharp.csproj
 
 物理目录与命名空间严格对齐：`Assets/Scripts/{Foundation,Data,Logic,Presentation}/**` ↔ `Refraction.{Foundation,Data,Logic,Presentation}.**`。
 
-### 🔴 致命雷区：单程序集里没人替你拦边界
+### 🔴 程序集划分：引用写在 `.asmdef` 里，就是硬边界
 
-全工程仍是**一个** `Assembly-CSharp`，分层只靠命名空间与目录自觉——**编译器不会报错、测试不会变红**。
-所以：`Foundation` / `Data` / `Logic` 的代码里**严禁** `using Refraction.Presentation.*`，也不许反向引用同层之外的实现类型。破一次就再没人守。
+| 程序集 | 目录 | references |
+|---|---|---|
+| `Refraction.Foundation` | `Assets/Scripts/Foundation/` | — |
+| `Refraction.Data` | `Assets/Scripts/Data/` | Foundation |
+| `Refraction.Generated` | `Assets/Scripts/Generated/` | Unity.InputSystem |
+| `Refraction.Logic` | `Assets/Scripts/Logic/` | Foundation、Data、Generated、Unity.InputSystem |
+| `Refraction.Presentation` | `Assets/Scripts/Presentation/` | Foundation、Data、Logic、InputSystem、TextMeshPro、Cinemachine、Universal RP、VisualScripting |
+| `Refraction.Editor` | `Assets/Editor/`（Editor only） | 全部 runtime |
+| `Refraction.Tests.Editor` | `Assets/Tests/`（Editor only + TestAssemblies） | 全部 runtime + TestRunner |
 
-### 🔴 目录与 `.meta` 归 Unity 管，AI 只碰 `.cs`
+- **引用只能朝下**：往上多写一条 = 边界破了。破坏方式只有两种——改 `.asmdef`，或把文件挪进上层目录，两者都要在交付说明里点名。
+- **新增第三方包**：先把包名写进对应层的 `.asmdef` references，再用 `using`。asmdef 之间**不自动传递**，别指望 `Assembly-CSharp` 的隐式引用。
+- `Assets/Scripts/` **根目录不许放 `.cs`**：没有 asmdef 归属会落进 `Assembly-CSharp`，那边引用不到分层类型。
+- 编辑器代码只能放 `Assets/Editor/`、测试只能放 `Assets/Tests/`：放进 runtime 目录会跟着打进包，且 runtime asmdef 用不了 `UnityEditor`。
+- 改 `.asmdef` 必须同批更新本表格与 `Tools/compile-gate.ps1` 的判定（它按 asmdef 分组建工程，名字对不上会漏编）。
+
+### 🔴 目录与 `.meta` 归 Unity 管，AI 只碰 `.cs` 与文本资源
 
 - 目录已统一为正确拼写：`Assets/Scripts/Presentation/`、`Assets/Scripts/Generated/`。**不许再出现** `Presentaion` / `Genereted` 这类历史拼写。
 - **严禁 AI 手写、编辑、删除任何 `.meta`**：`.meta` 一律由 Unity 导入时自动生成（新 `.cs` 只要落到磁盘，编辑器刷新就会补上）。
@@ -74,7 +88,10 @@ dotnet build Assembly-CSharp.csproj
 - `Docs/**/*.txt` —— 用户手写的需求文档（`场景块需求.txt`、`玩家相关需求.txt`、`怪物通用属性接口需求.txt` 等）。
   **只读**：不许改内容、不许改文件名、不许删、不许替换成 `.md`。要记录实现取舍就另写 `.md`，别去动 `.txt`。
 - `Library/`、`Temp/`、`obj/`、`Logs/` —— 编辑器缓存与构建产物。
-- `*.csproj`、`*.sln`（`Assembly-CSharp.csproj` 等）—— 编辑器生成，切分支/换版本会被整份重写；需要加程序集依赖时改 Unity 里的设置，别改 csproj。
+- `*.csproj`、`*.sln`（`Assembly-CSharp.csproj`、`Refraction.*.csproj` 等）—— 编辑器生成，切分支/换版本会被整份重写；
+  改程序集引用只改 `.asmdef`，别改 csproj。
+- **`.asmdef` 本身是可改的文本资源**（§2），但它是编译拓扑的唯一真源：动它就必须同批跑 `compile-gate.ps1`，
+  并确认 `Temp/compile-gate/` 下每个程序集都还能建出来。
 
 ---
 
@@ -155,14 +172,14 @@ dotnet build Assembly-CSharp.csproj
 
 当你接受任务并准备交付代码时，必须按顺序自检：
 - [ ] 1. 物理目录与命名空间严格对齐（`Assets/Scripts/**` ↔ `Refraction.**`）。
-- [ ] 2. 没有越层引用：`Foundation` / `Data` / `Logic` 里搜不到 `Refraction.Presentation`。
+- [ ] 2. 没有越层引用：`Foundation` / `Data` / `Logic` 里搜不到 `Refraction.Presentation`，`.asmdef` 的 references 也只指向下层。
 - [ ] 3. **没有手写 / 手改 / 删除任何 `.meta`**（新文件交给 Unity 生成）；没有改 `Docs/**/*.txt`。
 - [ ] 4. 没有触碰任何生成物禁区（`Generated/InputSys.cs`、`Library/`、`Temp/`、`obj/`、`*.csproj`）。
 - [ ] 5. 热路径无堆内存分配（0 GC），没有新增 `Update` / `FixedUpdate`。
 - [ ] 6. `pwsh Tools/comment-lint.ps1` → `LINT OK`（预算不超、无新增白名单外标签）；改了注释再加
       `-Mode verify -Base <上一个已验收提交>` → `VERIFY PASS`。
 - [ ] 7. `pwsh Tools/compile-gate.ps1` → `GATE OK`（0 error、警告不超基线、无新增越层 / 驱动违规）。
-      裸 `dotnet build Assembly-CSharp.csproj` 只能算等价下限：它不重扫文件表，新文件可能被漏编。
+      它按 asmdef 逐程序集编译，所以「asmdef 少写引用」也会在这里红；裸 build 单份 csproj 已不是等价判据。
 - [ ] 8. 测试按 §9 写在 `Assets/Tests/Runtime/Editor/`、**中文 + `Test`** 命名；写完后**没有自己跑测试、没有动编辑器进程**。
 - [ ] 9. 新增或改名的事件符合 §10：请求以 `Request` 开头，事实是过去式；订阅点与 `Unsubscribe` 成对，无残留旧名。
 - [ ] 10. 改动涉及策划可调项（SO 字段、预制体可调字段、资源路径）时，已在 §12 的当天交接文件里补条目；没有漏记、没有新建错日期、没有回写历史文件。
@@ -175,7 +192,9 @@ dotnet build Assembly-CSharp.csproj
   （`Window ▸ General ▸ Test Runner ▸ EditMode`）里运行。
   **严禁**自带 runner：不许 `dotnet test`、不许写 `Main`、不许装 xUnit / MSTest，也不许把测试塞进
   `Assets/Scripts` 冒充运行时代码。
-- **路径**：`Assets/Tests/Runtime/Editor/`（现有唯一测试 `外部速度Test.cs` 就在这）。
+- **路径**：`Assets/Tests/Runtime/Editor/`（现有唯一测试 `外部速度Test.cs` 就在这），归 `Refraction.Tests.Editor`
+  程序集（`Assets/Tests/Refraction.Tests.Editor.asmdef`，Editor only + TestAssemblies）。**新测试放进这个目录即自动归属**，
+  不需要也不许自己再加 asmdef。
 - **命名**：文件名 = 类名 = **中文 + `Test`**，例如 `地块效果Test.cs`、`外部速度Test.cs`。
   不写英文前缀、不用英文 `*Tests` 复数形式。
   - 命名空间统一 `Refraction.Tests`，类用 `public sealed class`。
@@ -187,11 +206,13 @@ dotnet build Assembly-CSharp.csproj
   - **严禁**结束 / 重启 / 关闭 Unity（团结引擎）进程：不许 `taskkill`、`Stop-Process`、`kill`、关窗口，
     也不许为了「让它刷新」去动 `Library/` 或人为触发 domain reload。
   - 测试文件落到磁盘后编辑器自己会导入编译；**不要**替它生成 `.meta`（§3）。
-    若用例没出现在 Test Runner 里，**报告现象**，不要自己去改工程设置或补 asmdef。
+    若用例没出现在 Test Runner 里，先查文件是否落在 `Assets/Tests/` 下、是否真的带 `[Test]`；
+    还不行就**报告现象**，不许改 asmdef 的 `includePlatforms` / `defineConstraints` 去"凑"。
 - **红灯处置**：先判断是实现错了还是测试写错了。前者的修复只在 `Assets/Scripts`；
   **严禁**为了让灯变绿去放宽断言、改用 `[Ignore]`、跳过用例或改基线数字。
-- **门禁不覆盖测试**：`Tools/compile-gate.ps1` 只扫 `Assets/Scripts`，`comment-lint.ps1` 同样只管
-  `Assets/Scripts/**`。测试能否编译、注释是否合规，全靠编辑器编译 + 自查——门禁绿了不等于测试没问题。
+- **门禁覆盖面**：`Tools/compile-gate.ps1` 按 asmdef 编译，`Refraction.Tests.Editor` 也在内——测试写错会导致
+  `GATE FAIL`，但"能编译"不等于"断言正确"，红灯语义仍以 Test Runner 为准。`comment-lint.ps1` 只扫 `Assets/Scripts/**`，
+  测试里的注释靠自查。
 
 ---
 
@@ -227,6 +248,7 @@ dotnet build Assembly-CSharp.csproj
 | 程策交接（策划可调项变更记录） | `Docs/程策交接/YYYY-MM-DD.md`（规则见 `Docs/README.md`） |
 | 输入绑定 | `Assets/Scripts/Presentation/Input/InputSys.inputactions` |
 | 输入生成物（禁改） | `Assets/Scripts/Generated/InputSys.cs` |
+| 程序集划分 | `Assets/Scripts/{Foundation,Data,Logic,Generated,Presentation}/*.asmdef`、`Assets/Editor/`、`Assets/Tests/` |
 | 测试位置 | `Assets/Tests/Runtime/Editor/`（中文 + `Test.cs`） |
 | 状态机说明 | `Docs/说明/玩家状态机.md` |
 | 注释规范 | `Docs/工程/注释规范.md` |

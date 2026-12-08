@@ -1,0 +1,23 @@
+{
+    "name": "Refraction.Presentation",
+    "rootNamespace": "Refraction.Presentation",
+    "references": [
+        "Refraction.Foundation",
+        "Refraction.Data",
+        "Refraction.Logic",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.VisualScripting.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

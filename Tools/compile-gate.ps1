@@ -10,8 +10,8 @@
 
 它验三件事：
   ① 编译：0 error；警告按 Tools/compile-gate.json 的基线判定，**新增任何警告都算不合规**。
-  ② 边界：本工程没有 asmdef（全在 Assembly-CSharp，编译器不会替人拦层边界，见 AGENTS.md §2），
-     所以这里用文本判据补上：Foundation / Data / Logic 里不许出现指向上层的 using。
+  ② 边界：asmdef 已按四层拆开（见 AGENTS.md §2），引用漏写会直接编译失败；
+     这里仍用文本判据再兜一层：Foundation / Data / Logic 里不许出现指向上层的 using。
   ③ 驱动入口：全工程只许 GameRoot 有 Update / FixedUpdate（AGENTS.md §5）。
   ①②③ 的存量偏差登记在 compile-gate.json 的 guardAllow 里，只减不增：
   修好一处就跑一次 -Seal，让表跟着变干净。
@@ -56,7 +56,16 @@ $utf8      = [System.Text.UTF8Encoding]::new($false)
 
 $template = Join-Path $root 'Assembly-CSharp.csproj'
 if (-not (Test-Path -LiteralPath $template)) {
-    throw '找不到 Assembly-CSharp.csproj —— 先让 Unity / 团结引擎在编辑器里重新生成工程文件'
+    # 全仓脚本都进了 asmdef 之后 Unity 不再生成 Assembly-CSharp.csproj，退而取引用最全的那份当模板
+    # 引用最多的那份当模板：asmdef 拆开后每份 csproj 只带自己那层需要的包，
+    # 挑错模板会让别的层凭空缺引用（CS0246 假红）
+    $cand = @(Get-ChildItem $root -File -Filter '*.csproj' |
+            Where-Object { $_.Name -notmatch '^CompileGate' } |
+            Sort-Object { ([regex]::Matches((Get-Content -Raw -LiteralPath $_.FullName), '<Reference Include=')).Count } -Descending)
+    if ($cand.Count -eq 0) {
+        throw '找不到任何 .csproj —— 先让 Unity / 团结引擎在编辑器里重新生成工程文件'
+    }
+    $template = $cand[0].FullName
 }
 if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
 
@@ -126,6 +135,8 @@ foreach ($f in $csFiles) {
 
 # ======================================================================
 # 2 · 生成临时工程（模板 = 仓库里的 Unity csproj，清单 = 现场扫描）
+#     有 asmdef 时按 asmdef 逐程序集建工程，引用关系照抄 asmdef 的 references；
+#     没有 asmdef 时退回 Runtime / Editor 两件套。
 # ======================================================================
 
 $templateText = Get-Content -Raw -LiteralPath $template
@@ -143,7 +154,8 @@ function New-GateProject {
         [string]$OutPath,
         [string]$AssemblyName,
         [System.IO.FileInfo[]]$Files,
-        [string]$ExtraProjectRef,
+        [string[]]$KeepReferences,
+        [string[]]$ProjectRefs,
         [string]$ExtraReferences
     )
 
@@ -151,13 +163,28 @@ function New-GateProject {
 
     $text = $templateText
     $text = [regex]::Replace($text, '(?m)^\s*<Compile Include="[^"]+"\s*/>\r?\n', '')
+    $text = [regex]::Replace($text, '(?s)<ProjectReference.*?</ProjectReference>\s*', '')
+    $text = [regex]::Replace($text, '<ProjectReference Include="[^"]+"\s*/>\s*', '')
     $text = [regex]::Replace($text, '<AssemblyName>[^<]*</AssemblyName>', "<AssemblyName>$AssemblyName</AssemblyName>")
     $text = [regex]::Replace($text, '<OutputPath>[^<]*</OutputPath>', "<OutputPath>$outDir\bin\</OutputPath>")
 
+    # 模板的引用是全工程超集：按 asmdef 的 references 裁掉没声明的包，
+    # 这样「asmdef 少写一条引用」在门禁里就是 CS0246 / CS0012，而不是等编辑器红。
+    if ($null -ne $KeepReferences) {
+        $engineRefPattern = '^(UnityEngine|UnityEditor|System|mscorlib|netstandard|Microsoft|Mono|Unity\.InternalAPIEngineBridge)'
+        foreach ($m in [regex]::Matches($text, '(?s)<Reference Include="([^"]+)">.*?</Reference>\s*')) {
+            $name = $m.Groups[1].Value
+            if ($name -match $engineRefPattern) { continue }
+            if ($KeepReferences -contains $name) { continue }
+            $text = $text.Replace($m.Value, '')
+        }
+    }
+
     $compileXml = ($Files | ForEach-Object { '    <Compile Include="' + $_.FullName + '" />' }) -join "`n"
     $block = "  <ItemGroup>`n$compileXml`n  </ItemGroup>`n"
-    if ($ExtraProjectRef) {
-        $block += "  <ItemGroup>`n    <ProjectReference Include=""$ExtraProjectRef"" />`n  </ItemGroup>`n"
+    if ($ProjectRefs -and $ProjectRefs.Count -gt 0) {
+        $refXml = ($ProjectRefs | ForEach-Object { '    <ProjectReference Include="' + $_ + '" />' }) -join "`n"
+        $block += "  <ItemGroup>`n$refXml`n  </ItemGroup>`n"
     }
     if ($ExtraReferences) {
         $block += "  <ItemGroup>`n$ExtraReferences  </ItemGroup>`n"
@@ -170,10 +197,6 @@ function New-GateProject {
     [System.IO.File]::WriteAllText($OutPath, $text, $utf8)
     return $OutPath
 }
-
-# 路径里含名为 Editor 的目录 → Unity 会把它编进 Assembly-CSharp-Editor
-$runtimeFiles = @($csFiles | Where-Object { $_.FullName -notmatch '[\\/]Editor[\\/]' })
-$editorFiles  = @($csFiles | Where-Object { $_.FullName -match '[\\/]Editor[\\/]' })
 
 # 测试程序集要额外的 nunit / TestRunner 引用：模板 csproj 里没有，Unity 生成时才注入。
 # 包缓存目录名带版本号，按前缀找；找不到就不加，交给编译直接报错（别静默跳过整块测试）
@@ -194,17 +217,86 @@ foreach ($asm in @('UnityEngine.TestRunner', 'UnityEditor.TestRunner')) {
     }
 }
 
-$projects = @()
-$null = New-GateProject -OutPath $gateProj -AssemblyName 'CompileGate' -Files $runtimeFiles
-$projects += $gateProj
-
-if ($editorFiles.Count -gt 0) {
-    $null = New-GateProject -OutPath $gateEditorProj -AssemblyName 'CompileGateEditor' -Files $editorFiles -ExtraProjectRef $gateProj -ExtraReferences $testReferences
-    $projects += $gateEditorProj
+$asmdefFiles = @(Get-ChildItem (Join-Path $root 'Assets') -Recurse -File -Filter *.asmdef | Sort-Object FullName)
+$asmdefs = @()
+foreach ($a in $asmdefFiles) {
+    $json = Get-Content -Raw -LiteralPath $a.FullName | ConvertFrom-Json
+    $asmdefs += [pscustomobject]@{
+        Name = [string]$json.name
+        Dir  = $a.Directory.FullName
+        Refs = @($json.references)
+    }
 }
 
-Write-Host ("工程：{0} 个手写/生成 .cs 进 Gate，{1} 个进 GateEditor；模板 {2}" -f `
-        $runtimeFiles.Count, $editorFiles.Count, (Split-Path -Leaf $template)) -ForegroundColor DarkGray
+$projects = @()
+
+if ($asmdefs.Count -gt 0) {
+    # 文件归属离它最近的 asmdef 目录（子目录里的 asmdef 覆盖父目录），与 Unity 的划分一致
+    $groups = @{}
+    foreach ($ad in $asmdefs) { $groups[$ad.Name] = New-Object System.Collections.ArrayList }
+    $looseFiles = New-Object System.Collections.ArrayList
+
+    foreach ($f in $csFiles) {
+        $best = $null
+        foreach ($ad in $asmdefs) {
+            $prefix = $ad.Dir.TrimEnd([char]'\') + '\'
+            if ($f.FullName.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                if ($null -eq $best -or $ad.Dir.Length -gt $best.Dir.Length) { $best = $ad }
+            }
+        }
+        if ($best) { [void]$groups[$best.Name].Add($f) } else { [void]$looseFiles.Add($f) }
+    }
+
+    foreach ($ad in $asmdefs) {
+        $files = @($groups[$ad.Name])
+        if ($files.Count -eq 0) { continue }
+
+        $projRefs = @()
+        foreach ($r in $ad.Refs) {
+            if ($groups.ContainsKey($r)) { $projRefs += (Join-Path $outDir ($r + '.csproj')) }
+        }
+        $extra = ''
+        if (($ad.Refs -contains 'UnityEngine.TestRunner') -or ($ad.Refs -contains 'UnityEditor.TestRunner')) {
+            $extra = $testReferences
+        }
+
+        $out = Join-Path $outDir ($ad.Name + '.csproj')
+        $null = New-GateProject -OutPath $out -AssemblyName $ad.Name -Files $files `
+            -KeepReferences @($ad.Refs) -ProjectRefs $projRefs -ExtraReferences $extra
+        $projects += $out
+        Write-Host ("  {0}：{1} 个 .cs" -f $ad.Name, $files.Count) -ForegroundColor DarkGray
+    }
+
+    # 不在任何 asmdef 目录下的脚本：Unity 里会落进 Assembly-CSharp，门禁给它们一个兜底工程
+    if ($looseFiles.Count -gt 0) {
+        $looseRefs = @($asmdefs | ForEach-Object { Join-Path $outDir ($_.Name + '.csproj') })
+        $out = Join-Path $outDir 'CompileGateLoose.csproj'
+        $null = New-GateProject -OutPath $out -AssemblyName 'CompileGateLoose' -Files @($looseFiles) `
+            -KeepReferences $null -ProjectRefs $looseRefs -ExtraReferences ''
+        $projects += $out
+        Write-Host ("  （无 asmdef 归属）：{0} 个 .cs" -f $looseFiles.Count) -ForegroundColor DarkYellow
+    }
+
+    Write-Host ("asmdef 工程：{0} 个程序集 / {1} 个源文件；模板 {2}" -f `
+            $projects.Count, $csFiles.Count, (Split-Path -Leaf $template)) -ForegroundColor DarkGray
+} else {
+    # 旧行为：没有 asmdef 时按 Editor 目录拆两件套
+    $runtimeFiles = @($csFiles | Where-Object { $_.FullName -notmatch '[\\/]Editor[\\/]' })
+    $editorFiles = @($csFiles | Where-Object { $_.FullName -match '[\\/]Editor[\\/]' })
+
+    $null = New-GateProject -OutPath $gateProj -AssemblyName 'CompileGate' -Files $runtimeFiles `
+        -KeepReferences $null -ProjectRefs @() -ExtraReferences ''
+    $projects += $gateProj
+
+    if ($editorFiles.Count -gt 0) {
+        $null = New-GateProject -OutPath $gateEditorProj -AssemblyName 'CompileGateEditor' -Files $editorFiles `
+            -KeepReferences $null -ProjectRefs @($gateProj) -ExtraReferences $testReferences
+        $projects += $gateEditorProj
+    }
+
+    Write-Host ("工程：{0} 个 .cs 进 Gate，{1} 个进 GateEditor；模板 {2}" -f `
+            $runtimeFiles.Count, $editorFiles.Count, (Split-Path -Leaf $template)) -ForegroundColor DarkGray
+}
 
 # ======================================================================
 # 3 · 编译 + 诊断计数

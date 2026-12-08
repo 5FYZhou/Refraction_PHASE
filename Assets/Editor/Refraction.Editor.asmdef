@@ -1,0 +1,22 @@
+{
+    "name": "Refraction.Editor",
+    "rootNamespace": "Refraction.Editor",
+    "references": [
+        "Refraction.Foundation",
+        "Refraction.Data",
+        "Refraction.Logic",
+        "Refraction.Generated",
+        "Refraction.Presentation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

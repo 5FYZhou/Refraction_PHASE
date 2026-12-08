@@ -1,0 +1,33 @@
+{
+    "name": "Refraction.Tests.Editor",
+    "rootNamespace": "Refraction.Tests",
+    "references": [
+        "Refraction.Foundation",
+        "Refraction.Data",
+        "Refraction.Logic",
+        "Refraction.Generated",
+        "Refraction.Presentation",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.VisualScripting.Core",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
