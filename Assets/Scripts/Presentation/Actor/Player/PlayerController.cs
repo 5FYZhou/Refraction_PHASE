@@ -261,6 +261,8 @@ namespace Refraction.Presentation.Actor
 
         public PlayerDeps Deps { get; } = new();
 
+        float IPlayerAnchor.LookY => _dead || _logic == null ? 0f : _logic.LookY;
+
         Transform IPlayerAnchor.Transform => transform;
 
         private static Vector2 Mirror(Vector2 offset, int face) =>

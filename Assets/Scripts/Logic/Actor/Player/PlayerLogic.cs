@@ -34,6 +34,11 @@ namespace Refraction.Logic.Actor
         private bool _hasGroundedPos;
         private float _moveX;
 
+        private float _lookY;
+        private int _lookDir;
+        private float _lookHold;
+        private float _lookRamp;
+
         private DoorEntry _pendingEntry;
         private MovementStateTag _pendingEntryTag;
         private int _pendingEntryFace;
@@ -78,6 +83,8 @@ namespace Refraction.Logic.Actor
         public void ToggleInvincible() => Invincible = !Invincible;
 
         public float MoveX => _moveX;
+
+        public float LookY => _lookY * _config.lookDistance;
 
         public PostureStateTag PostureTag => _postureGroup.Current;
 
@@ -248,7 +255,55 @@ namespace Refraction.Logic.Actor
 
             TryReverseWorld(in tick);
 
+            TickLook(in tick);
+
             _transit.AfterTick(in tick);
+        }
+
+        // 开局/传送/复活都要从 0 起算，否则残留的 LookY 会跟着新落点推镜头
+        private void ResetLook()
+        {
+            _lookY = 0f;
+            _lookDir = 0;
+            _lookHold = 0f;
+            _lookRamp = 0f;
+        }
+
+        private void TickLook(in LogicContext ctx)
+        {
+            float dt = ctx.GameTime.deltaTime;
+            float vertical = ctx.InputSnapshot.Move.y;
+
+            bool wants = Mathf.Abs(vertical) >= 0.5f
+                         && Mathf.Abs(ctx.InputSnapshot.Move.x) < 0.2f
+                         && ctx.WorldInfo.Grounded
+                         && !MapOpen
+                         && !_transit.IsActive;
+
+            int dir = wants ? (vertical > 0f ? 1 : -1) : 0;
+
+            if (dir != _lookDir)
+            {
+                _lookDir = dir;
+                _lookHold = 0f;
+                _lookRamp = 0f;
+            }
+
+            if (_lookDir == 0 || _lookHold < _config.lookHoldTime)
+            {
+                if (_lookDir != 0) _lookHold += dt;
+
+                _lookY = Mathf.MoveTowards(_lookY, 0f, dt / Mathf.Max(0.01f, _config.lookReturnTime));
+                return;
+            }
+
+            _lookRamp = Mathf.Min(1f, _lookRamp + dt / Mathf.Max(0.01f, _config.lookRampTime));
+
+            float t = _config.lookCurve != null && _config.lookCurve.length > 0
+                ? _config.lookCurve.Evaluate(_lookRamp)
+                : _lookRamp;
+
+            _lookY = _lookDir * Mathf.Clamp01(t);
         }
 
         private void TickCharge(in LogicContext ctx, bool dashStarted)
@@ -349,6 +404,7 @@ namespace Refraction.Logic.Actor
             if (invulnerable) Conditions.BeginInvulnerable(_config.invulnerableTime);
 
             CancelCharge();
+            ResetLook();
         }
 
         public void Dispose()

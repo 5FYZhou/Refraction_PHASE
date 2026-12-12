@@ -357,5 +357,25 @@ namespace Refraction.Data
         [Tooltip("人头停留时长（秒）：人头生成后再过这么久才复活玩家。\n0 表示人头一出现就复活（基本看不到）。")]
         [Min(0f)]
         public float deathHeadTime = 1f;
+
+        [Header("镜头观察")]
+        [Tooltip("站立观察时镜头最多向上/下偏移的世界距离：实际偏移 = 推进比例 × 这个值，仍受相机 Confiner2D 限制。0 = 不平移。")]
+        [Min(0f)]
+        public float lookDistance = 3f;
+
+        [Tooltip("站立不动时按住上/下多久开始推镜头（秒）：从按下那一刻起算，中途换向或条件失效就重新计。\n0 表示立即开始。")]
+        [Min(0f)]
+        public float lookHoldTime = 2f;
+
+        [Tooltip("镜头从 0 推到满距离所用的时长（秒）：与 lookCurve 相乘得到实际偏移。\n0 表示一帧到位。")]
+        [Min(0f)]
+        public float lookRampTime = 0.35f;
+
+        [Tooltip("松开上/下或开始移动后，镜头从当前偏移回到中位所用的时长（秒）：0 表示立即回中。")]
+        [Min(0f)]
+        public float lookReturnTime = 0.25f;
+
+        [Tooltip("镜头推进的速度曲线：横轴 0→1 是推进进度，纵轴 0→1 是位移比例。默认先快后慢（起步快、收尾慢）；清空按线性。")]
+        public AnimationCurve lookCurve = new(new Keyframe(0f, 0f, 0f, 3f), new Keyframe(1f, 1f, 0f, 0f));
     }
 }

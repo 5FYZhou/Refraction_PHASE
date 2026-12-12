@@ -3,6 +3,7 @@ using Cinemachine;
 using Refraction.Data;
 using Refraction.Foundation;
 using Refraction.Logic.Events;
+using Refraction.Presentation.Actor;
 using UnityEngine;
 
 namespace Refraction.Presentation.CameraRig
@@ -49,6 +50,8 @@ namespace Refraction.Presentation.CameraRig
         private CameraBound _activeBound;
         private CinemachineVirtualCameraBase _activeVcam;
         private Transform _player;
+        private IPlayerAnchor _playerAnchor;
+        private readonly List<CinemachineFramingTransposer> _lookTransposers = new();
         private CameraConfig _cfg;
         private bool _boundsReady;
         private int _entryCutFrames;
@@ -112,6 +115,28 @@ namespace Refraction.Presentation.CameraRig
 
             CameraBound bound = _selector.Select(_player.position, _cfg);
             if (bound != _activeBound) ApplySelection(bound);
+
+            ApplyLook();
+        }
+
+        // 每台 vcam 都写同一份偏移：blend 期间两台都在求值，只写 active 会让过渡起点错位
+        private void ApplyLook()
+        {
+            if (_cfg == null || _lookTransposers.Count == 0) return;
+
+            float y = _playerAnchor != null ? _playerAnchor.LookY : 0f;
+
+            for (int i = 0; i < _lookTransposers.Count; i++)
+            {
+                CinemachineFramingTransposer transposer = _lookTransposers[i];
+                if (transposer == null) continue;
+
+                Vector3 offset = transposer.m_TrackedObjectOffset;
+                if (Mathf.Approximately(offset.y, y)) continue;
+
+                offset.y = y;
+                transposer.m_TrackedObjectOffset = offset;
+            }
         }
 
         private void TickShake(float deltaTime)
@@ -134,6 +159,9 @@ namespace Refraction.Presentation.CameraRig
         {
             PrepareBounds();
             _player = target;
+            _playerAnchor = target != null ? target.GetComponentInParent<IPlayerAnchor>() : null;
+
+            ApplyLook();
 
             IReadOnlyList<CameraBound> bounds = CameraBound.All;
             for (int i = 0; i < bounds.Count; i++)
@@ -173,6 +201,7 @@ namespace Refraction.Presentation.CameraRig
         public void Release()
         {
             _player = null;
+            _playerAnchor = null;
             _activeBound = null;
             _activeVcam = null;
         }
@@ -248,6 +277,12 @@ namespace Refraction.Presentation.CameraRig
         private void ConfigureVcam(CinemachineVirtualCameraBase vcam, Collider2D shape)
         {
             vcam.Priority = InactivePriority;
+
+            if (vcam is CinemachineVirtualCamera cam)
+            {
+                CinemachineFramingTransposer transposer = cam.GetCinemachineComponent<CinemachineFramingTransposer>();
+                if (transposer != null && !_lookTransposers.Contains(transposer)) _lookTransposers.Add(transposer);
+            }
 
             CinemachineConfiner2D confiner = vcam.GetComponent<CinemachineConfiner2D>();
             if (confiner == null) return;

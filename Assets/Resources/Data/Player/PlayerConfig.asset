@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: PlayerConfig
   m_EditorClassIdentifier: 
   moveSpeed: 6.1
-  mapMoveSpeed: 3
   moveAcceleration: 52
   moveDeceleration: 65
   turnAcceleration: 225
@@ -41,6 +40,7 @@ MonoBehaviour:
   maxAirDashes: 1
   dashBufferTime: 0.12
   inputBufferTime: 0.12
+  mapMoveSpeed: 3
   crouchPrepareTime: 0.08
   crouchHeightRatio: 0.5
   crouchMoveSpeedScale: 0.45
@@ -102,10 +102,7 @@ MonoBehaviour:
   maxAfterimages: 3
   afterimageDuration: 40
   afterimageLinkDamage: 30
-  afterimageLinkThickness: 0.3
   afterimageLinkSenseRadius: 25
-  afterimageAlpha: 0.35
-  afterimageLinkColor: {r: 0.9559748, g: 0.95017225, b: 0.730509, a: 0.50980395}
   bulletTransferSpeed: 80
   reboundMaxTime: 1
   reboundCooldown: 0.4
@@ -113,3 +110,31 @@ MonoBehaviour:
   saveInputLockTime: 0.1
   deathFadeTime: 0.6
   deathHeadTime: 1
+  lookDistance: 6.5
+  lookHoldTime: 0.8
+  lookRampTime: 0.2
+  lookReturnTime: 0.05
+  lookCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 3
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
