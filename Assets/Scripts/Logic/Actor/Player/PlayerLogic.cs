@@ -28,6 +28,8 @@ namespace Refraction.Logic.Actor
         private ChargePhase _chargePhase;
         private float _chargeEnterTime;
         private float _chargeNow;
+        private float _restoreElapsed = -1f;
+        private bool _armPending;
         private bool _black;
 
         private Vector2 _lastGroundedPos;
@@ -163,6 +165,26 @@ namespace Refraction.Logic.Actor
         }
 
         public bool IsCharged => _chargePhase == ChargePhase.Charged;
+
+        public float ChargeElapsed => _chargePhase == ChargePhase.Charging
+            ? Mathf.Max(0f, _chargeNow - _chargeEnterTime)
+            : 0f;
+
+        public void RestoreCharge(ChargePhase phase, float elapsed)
+        {
+            if (_black) return;
+
+            if (phase == ChargePhase.Charged)
+            {
+                GoCharged();
+                return;
+            }
+
+            if (phase != ChargePhase.Charging) return;
+
+            _chargePhase = ChargePhase.Charging;
+            _restoreElapsed = Mathf.Max(0f, elapsed);
+        }
 
         public ConditionStateTag ConditionTag => Conditions.Current;
 
@@ -318,6 +340,12 @@ namespace Refraction.Logic.Actor
                 return;
             }
 
+            if (_armPending && _deps.Afterimages != null)
+            {
+                _armPending = false;
+                _deps.Afterimages.Arm();
+            }
+
             if (dashStarted && _deps.Afterimages != null && _deps.Afterimages.TrySpawn(ctx.WorldInfo.Pos, now, ctx.WorldInfo.Face))
             {
                 _chargeCooldown.MarkUsed(now, _config.chargeCooldown);
@@ -331,6 +359,12 @@ namespace Refraction.Logic.Actor
 
             if (_chargePhase == ChargePhase.Charging)
             {
+                if (_restoreElapsed >= 0f)
+                {
+                    _chargeEnterTime = now - _restoreElapsed;
+                    _restoreElapsed = -1f;
+                }
+
                 if (now - _chargeEnterTime >= _config.chargePrepareTime) GoCharged();
                 return;
             }
@@ -351,13 +385,22 @@ namespace Refraction.Logic.Actor
         private void GoCharged()
         {
             _chargePhase = ChargePhase.Charged;
-            _deps.Afterimages?.Arm();
+
+            if (_deps.Afterimages == null)
+            {
+                _armPending = true;
+                return;
+            }
+
+            _deps.Afterimages.Arm();
         }
 
         public void CancelCharge()
         {
             _chargePhase = ChargePhase.None;
             _chargeEnterTime = 0f;
+            _restoreElapsed = -1f;
+            _armPending = false;
         }
 
         private void TryReverseWorld(in LogicContext ctx)

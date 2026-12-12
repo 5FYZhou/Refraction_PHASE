@@ -396,6 +396,17 @@ namespace Refraction.Presentation
             return _scenectx.TryGetPolarity(out polarity);
         }
 
+        /// <summary>跨关蓄力：玩家在旧场景销毁时把充能进度交出来</summary>
+        public void SetPlayerCharge(ChargePhase phase, float elapsed)
+        {
+            _scenectx.SetCharge(phase, elapsed);
+        }
+
+        public bool TryConsumePlayerCharge(out ChargePhase phase, out float elapsed)
+        {
+            return _scenectx.TryConsumeCharge(out phase, out elapsed);
+        }
+
         public bool SaveCheckpoint(Vector2 pivot)
         {
             if (_scenectx.SaveCheckpoint(LevelId, pivot)) return true;

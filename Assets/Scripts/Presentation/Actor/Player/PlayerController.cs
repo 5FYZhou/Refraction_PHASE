@@ -143,6 +143,8 @@ namespace Refraction.Presentation.Actor
             // 判定盒开打时被摘到场景根上，不先装回来会跟着玩家一起活着（残留在原地、引用已死的逻辑）
             _blackAttack?.End();
 
+            if (_logic != null) _root?.SetPlayerCharge(_logic.ChargeStage, _logic.ChargeElapsed);
+
             _logic?.Dispose();
 
             // 用 Start 里抓住的引用：销毁期再问 GameRoot.Instance 可能当场造一个新的出来
@@ -240,6 +242,10 @@ namespace Refraction.Presentation.Actor
                 SpawnAtEntry(in entry, enterTag, enterFace);
             }
 
+            // 落位会 CancelCharge
+            if (_root.TryConsumePlayerCharge(out ChargePhase phase, out float elapsed))
+                _logic.RestoreCharge(phase, elapsed);
+
             _logic.Announce();
             _logic.AnnouncePolarity();
 
@@ -302,7 +308,6 @@ namespace Refraction.Presentation.Actor
         {
             if (!_attached) return;
 
-            // 死亡演出期间不推进逻辑、不读输入
             if (_dead) return;
 
             InputSnapshot snapshot = input;
