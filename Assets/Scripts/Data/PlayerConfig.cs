@@ -298,6 +298,10 @@ namespace Refraction.Data
         [Min(0)]
         public int afterimageLinkPolarity = 2;
 
+        [Tooltip("世界黑白反转后的无敌时长（秒）：从反转成功那帧起算，这段时间内不吃伤害、也不进受伤态。\n0 表示不给无敌；与复活 / 传送的 invulnerableTime 分开配。")]
+        [Min(0f)]
+        public float worldReverseInvulnerableTime = 0.5f;
+
         [Header("充能 · 残影")]
         [Tooltip("充能前摇时长（秒）：按一下充能键开始蓄力，走满进入蓄满态（玩家变橙）。\n0 表示按下当帧就蓄满。")]
         [Min(0f)]

@@ -410,6 +410,7 @@ namespace Refraction.Logic.Actor
 
             _polarity.Clear();
             ResetHealth();
+            Conditions.BeginInvulnerable(_config.worldReverseInvulnerableTime);
             Announce();
             AnnouncePolarity();
             EventBus<RequestWorldReverse>.Publish(default);

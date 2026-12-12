@@ -96,6 +96,7 @@ MonoBehaviour:
   maxPolarity: 180
   polarityPerHit: 20
   afterimageLinkPolarity: 15
+  worldReverseInvulnerableTime: 1
   chargePrepareTime: 0.25
   chargeCooldown: 0.5
   dashInvulnerableTime: 0.3
