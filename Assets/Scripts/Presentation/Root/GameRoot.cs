@@ -10,7 +10,6 @@ using Refraction.Logic.Game;
 using Refraction.Logic.Input;
 using Refraction.Logic.Level;
 using Refraction.Logic.Service;
-using Refraction.Presentation.Actor;
 using Refraction.Presentation.Audio;
 using Refraction.Presentation.CameraRig;
 using Refraction.Presentation.Combat;
@@ -51,9 +50,7 @@ namespace Refraction.Presentation
 
         private Coroutine _sceneLoad;
         private bool _levelReady;
-        private bool _playerPlaced;
 
-        private IPlayerAnchor _player;
         private ICameraRig _cameraRig;
 
         /// <summary>场景根不直接读输入：固定步的参数由 GameRoot 统一发，这里只给键盘改键与设置面板用。</summary>
@@ -178,7 +175,6 @@ namespace Refraction.Presentation
         private IEnumerator CoSceneTransition(string sceneName)
         {
             _levelReady = false;
-            _playerPlaced = false;
 
             _gameMgr?.BeginSceneTransition();
 
@@ -238,7 +234,7 @@ namespace Refraction.Presentation
         /// <summary>玩家只在关卡场景里等：开始场景没有 LevelRoot，等不到就该直接淡出</summary>
         private bool TransitionReady()
         {
-            return _levelReady && (_playerPlaced || _levelRoot == null);
+            return _levelReady && (_levelRoot == null || _levelRoot.PlayerPlaced);
         }
 
         private void OnPlayerHealthChanged(PlayerHealthChanged evt)
@@ -478,8 +474,6 @@ namespace Refraction.Presentation
 
             _levelRoot = null;
             _levelReady = false;
-            _playerPlaced = false;
-            _player = null;
             _cameraRig = null;
 
             // 门索引随旧场景一起没了，落点只能等新场景的 LevelRoot 报到后再解析
@@ -544,21 +538,6 @@ namespace Refraction.Presentation
             if (ReferenceEquals(_cameraRig, rig)) _cameraRig = null;
         }
 
-        public void PlacePlayer(IPlayerAnchor player)
-        {
-            _player = player;
-            _cameraRig?.Follow(player.Transform);
-            _playerPlaced = true;
-        }
-
-        public void ReleasePlayer(IPlayerAnchor player)
-        {
-            if (!ReferenceEquals(_player, player)) return;
-
-            _player = null;
-            _cameraRig?.Release();
-        }
-
         private static int CompareSceneRoots(ISceneRoot a, ISceneRoot b)
         {
             return a.Order.CompareTo(b.Order);
@@ -608,7 +587,7 @@ namespace Refraction.Presentation
 
         private void TickMapPanel()
         {
-            bool open = _player != null && _player.MapOpen;
+            bool open = _levelRoot != null && _levelRoot.Player != null && _levelRoot.Player.MapOpen;
             if (open == _mapOpen || _uiMgr == null) return;
 
             _mapOpen = open;

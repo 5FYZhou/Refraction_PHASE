@@ -36,6 +36,16 @@ namespace Refraction.Presentation
 
         public virtual Collider2D BodyCollider => null;
 
+        public Vector2 BodyPosition => _rb.position;
+
+        public virtual bool IsStandable(Vector2 pivot) => false;
+
+        public virtual bool TryResolveLocalFallback(Vector2 lastPivot, out Vector2 pivot)
+        {
+            pivot = lastPivot;
+            return false;
+        }
+
         /// <summary>头顶空间是否够从蹲姿站起</summary>
         public abstract bool CanStandUp(float standHeight, float crouchHeight);
 
@@ -212,6 +222,10 @@ namespace Refraction.Presentation
             transform.position = new Vector3(position.x, position.y, transform.position.z);
             _rb.velocity = velocity;
             _ledger.ResetExternal();
+
+            OnTeleported();
         }
+
+        protected virtual void OnTeleported() { }
     }
 }

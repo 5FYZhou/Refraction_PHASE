@@ -6,6 +6,10 @@ namespace Refraction.Presentation
     /// <remarks>四个 motor 共用同一份算术，探针画在哪、扫到哪、贴回多少只有一个出处；自身与触发器一律不算阻挡</remarks>
     public static class BodyProbe
     {
+        private const float StartOverlap = 0.001f;
+        private const float ClearBottomInset = 0.05f;
+        private const float ClearSideScale = 0.9f;
+
         #region 几何
         /// <summary>地面探圆的起始圆心：圆底边正好落在脚底上方 lift 处</summary>
         public static Vector2 GroundCenter(Vector2 bodyPos, float feetY, in GroundProbeSettings probe) =>
@@ -136,6 +140,80 @@ namespace Refraction.Presentation
             return true;
         }
 
+        /// <summary>细射线向下定一个可站面：只认朝上面，与起点重叠的面（distance≈0，多半是墙侧）直接丢，取最高的那个</summary>
+        public static bool RayStand(
+            Vector2 origin,
+            float distance,
+            in GroundProbeSettings probe,
+            Transform self,
+            RaycastHit2D[] hits,
+            out RaycastHit2D hit)
+        {
+            int count = Physics2D.RaycastNonAlloc(origin, Vector2.down, hits, distance, probe.layerMask);
+
+            float minUp = Mathf.Cos(probe.maxSlopeAngle * Mathf.Deg2Rad);
+            float nearest = float.MaxValue;
+
+            hit = default;
+
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit2D other = hits[i];
+
+                if (!Accept(other, self)) continue;
+                if (other.distance <= StartOverlap) continue;
+                if (Vector2.Dot(other.normal, Vector2.up) < minUp) continue;
+                if (other.distance >= nearest) continue;
+
+                nearest = other.distance;
+                hit = other;
+            }
+
+            return hit.collider != null;
+        }
+
+        /// <summary>身体净空盒：盒底抬一点避开地面、横向收一点容忍贴墙，盒里有实体就站不住</summary>
+        public static bool BodyClear(
+            Vector2 feet,
+            Vector2 size,
+            Transform self,
+            Collider2D[] overlaps,
+            LayerMask mask)
+        {
+            float width = size.x * ClearSideScale;
+            float height = size.y - ClearBottomInset;
+
+            if (width <= 0f || height <= 0f) return true;
+
+            Vector2 center = new(feet.x, feet.y + ClearBottomInset + height * 0.5f);
+
+            int count = Physics2D.OverlapBoxNonAlloc(center, new Vector2(width, height), 0f, overlaps, mask);
+
+            for (int i = 0; i < count; i++)
+            {
+                Collider2D col = overlaps[i];
+
+                if (col == null || col.isTrigger || col.transform.IsChildOf(self)) continue;
+
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>两点之间的直线视线：中间有实体就算穿墙，落点直接作废</summary>
+        public static bool ClearPath(Vector2 from, Vector2 to, LayerMask mask, Transform self, RaycastHit2D[] hits)
+        {
+            int count = Physics2D.LinecastNonAlloc(from, to, hits, mask);
+
+            for (int i = 0; i < count; i++)
+            {
+                if (Accept(hits[i], self)) return false;
+            }
+
+            return true;
+        }
+
         /// <summary>向上圆扫头顶：中途只要有阻挡就站不起来。origin 已抬过一个 radius，圆底贴着蹲姿头顶</summary>
         public static bool HeadClear(
             Vector2 origin,
@@ -236,6 +314,5 @@ namespace Refraction.Presentation
         private static bool Accept(RaycastHit2D hit, Transform self) =>
             hit.collider != null
             && !hit.collider.isTrigger
-            && !hit.collider.transform.IsChildOf(self);
-    }
+            && !hit.collider.transform.IsChildOf(self);    }
 }

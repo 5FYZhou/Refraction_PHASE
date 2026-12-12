@@ -21,6 +21,8 @@ namespace Refraction.Presentation.Actor
         private const float BlinkHz = 5f;
         private const float BlinkMinAlpha = 0.3f;
         private const float DashInvulnerableAlpha = 100f / 255f;
+        private const float FallbackLoopWindow = 0.5f;
+        private const float FallbackLoopDistance = 0.75f;
         private const int BulletLayer = 11;
         private const float DustMinSpeed = 0.5f;
 
@@ -87,8 +89,12 @@ namespace Refraction.Presentation.Actor
         private LogicContext _context;
 
         private GameRoot _root;
+        private LevelRoot _level;
         private bool _attached = false;
-        private bool _warnedNoGrounded;
+        private Vector2 _safePivot;
+        private Vector2 _lastFallback;
+        private float _lastFallbackAt = float.NegativeInfinity;
+        private bool _warnedBadAnchor;
         private InputBuffer _buffer;
         private PlayerLogic _logic;
         private BlackAttackView _blackAttack;
@@ -142,7 +148,7 @@ namespace Refraction.Presentation.Actor
             // 用 Start 里抓住的引用：销毁期再问 GameRoot.Instance 可能当场造一个新的出来
             if (_root != null)
             {
-                _root.ReleasePlayer(this);
+                _level?.ReleasePlayer(this);
                 _root.Audio?.SetLoopSfx(AudioId.None, false);
                 _root.UnregisterSceneRoot(this);
             }
@@ -236,7 +242,9 @@ namespace Refraction.Presentation.Actor
 
             _logic.Announce();
             _logic.AnnouncePolarity();
-            _root.PlacePlayer(this);
+
+            _safePivot = moveMotor.BodyPosition;
+            PlaceOnLevel();
         }
 
         public MovementStateTag CurrentMovementTag =>
@@ -354,20 +362,60 @@ namespace Refraction.Presentation.Actor
         {
             if (!_attached || _logic == null || !_logic.IsAlive) return;
 
-            if (!_logic.HasGroundedPos)
+            _logic.TakeFallDamage();
+
+            if (!_logic.IsAlive)
             {
-                WarnNoGroundedPoint();
+                BeginDeath();
                 return;
             }
 
-            _logic.TakeFallDamage();
+            Vector2 origin = _logic.HasGroundedPos ? _logic.LastGroundedPos : moveMotor.BodyPosition;
+            _logic.FallBackTo(ResolveStandPoint(origin));
+            PlaceOnLevel();
+        }
 
-            if (!_logic.IsAlive) BeginDeath();
-            else
+        /// <summary>回退落点：本地优先，x 秒内同一处重复就升级到锚点</summary>
+        private Vector2 ResolveStandPoint(Vector2 origin)
+        {
+            if (moveMotor.TryResolveLocalFallback(origin, out Vector2 local))
             {
-                _logic.FallBackToLastGrounded();
-                _root?.PlacePlayer(this);
+                if (Time.fixedTime - _lastFallbackAt < FallbackLoopWindow
+                    && Vector2.Distance(local, _lastFallback) < FallbackLoopDistance)
+                {
+                    Debug.LogWarning("[PlayerController] 回位点连续重复，已升级到存档点 / 出生点。");
+                    return AnchorPoint();
+                }
+
+                _lastFallback = local;
+                _lastFallbackAt = Time.fixedTime;
+                return local;
             }
+
+            return AnchorPoint();
+        }
+
+        /// <summary>回退最后一站：同关存档点，其次出生 / 进门锚点</summary>
+        private Vector2 AnchorPoint()
+        {
+            if (_root != null && _root.TryGetLocalCheckpoint(out Vector2 checkpoint) && moveMotor.IsStandable(checkpoint))
+            {
+                return checkpoint;
+            }
+
+            if (!moveMotor.IsStandable(_safePivot) && !_warnedBadAnchor)
+            {
+                _warnedBadAnchor = true;
+                Debug.LogError("[PlayerController] 出生 / 进门锚点脚下没有地面，玩家会继续下落。请检查这一关的玩家摆位。");
+            }
+
+            return _safePivot;
+        }
+
+        private void PlaceOnLevel()
+        {
+            _level = LevelRoot.Current;
+            _level?.PlacePlayer(this);
         }
 
         private void PlayLand()
@@ -496,15 +544,16 @@ namespace Refraction.Presentation.Actor
 
         public void RespawnAt(Vector2 pivot)
         {
-            _logic.SpawnTo(pivot);
-            _root?.PlacePlayer(this);
+            _logic.SpawnTo(moveMotor.IsStandable(pivot) ? pivot : AnchorPoint());
+            PlaceOnLevel();
         }
 
         public bool RespawnToLastGrounded()
         {
-            bool ok = _logic.RespawnToLastGrounded();
-            if (ok) _root?.PlacePlayer(this);
-            return ok;
+            if (_logic == null) return false;
+
+            RespawnAt(ResolveStandPoint(_logic.HasGroundedPos ? _logic.LastGroundedPos : _safePivot));
+            return true;
         }
 
         private void SetViewAlpha(float alpha)
@@ -625,21 +674,13 @@ namespace Refraction.Presentation.Actor
             _hurt.excludeLayers = phase ? _hurtExclude | (1 << BulletLayer) : _hurtExclude;
         }
 
-        private void WarnNoGroundedPoint()
-        {
-            if (_warnedNoGrounded) return;
-
-            _warnedNoGrounded = true;
-            Debug.LogWarning("[PlayerController] 掉出世界，但还没有任何落脚点记录（出生后一次都没踩过地），无处可回。");
-        }
-
         public void OnRequestPlayerPosChange(RequestPlayerPosChange evt)
         {
             // 还没 Attach 就被点名传送（切场景时事件可能早到），忽略而不是空引用
             if (!_attached) return;
 
             SpawnAtEntry(in evt.Entry, evt.EnterTag, evt.EnterFace);
-            _root?.PlacePlayer(this);
+            PlaceOnLevel();
         }
 
         private void SpawnAtEntry(in DoorEntry entry, MovementStateTag enterTag, int enterFace)
@@ -648,6 +689,8 @@ namespace Refraction.Presentation.Actor
 
             _logic.SpawnTo(pivot, false);
             _logic.BeginTransit(in entry, enterTag, enterFace);
+
+            _safePivot = pivot;
         }
 
 

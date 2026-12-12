@@ -987,6 +987,7 @@ MonoBehaviour:
     layerMask:
       serializedVersion: 2
       m_Bits: 64
+  fallbackGroundRadius: 20
 --- !u!1 &4591380023856264940
 GameObject:
   m_ObjectHideFlags: 0

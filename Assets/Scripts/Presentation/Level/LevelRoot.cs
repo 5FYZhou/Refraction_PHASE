@@ -3,6 +3,7 @@ using Refraction.Data;
 using Refraction.Logic;
 using Refraction.Logic.Events;
 using Refraction.Logic.Level;
+using Refraction.Presentation.Actor;
 using UnityEngine;
 
 namespace Refraction.Presentation.Level
@@ -29,6 +30,9 @@ namespace Refraction.Presentation.Level
         private LevelManager _levelMgr;
         private int _levelId;
 
+        private IPlayerAnchor _player;
+        private bool _playerPlaced;
+
         private float _fadeScale = 1f;
         private float _fadeElapsed;
         private float _fadeDuration;
@@ -38,6 +42,12 @@ namespace Refraction.Presentation.Level
 
         /// <summary>本场景解析出的关卡 id；命名不合 Level_正整数 时为 0，本关不索引任何门</summary>
         public int LevelId => _levelId;
+
+        /// <summary>本关玩家：落位后报到，镜头挂在它身上</summary>
+        public IPlayerAnchor Player => _player;
+
+        /// <summary>本关玩家是否已落位；转场靠它收尾，新场景天然是 false</summary>
+        public bool PlayerPlaced => _playerPlaced;
 
         private void OnEnable() => EventBus<WorldPolarityChanged>.Subscribe(OnWorldPolarityChanged);
 
@@ -105,6 +115,26 @@ namespace Refraction.Presentation.Level
             _pendingReverse.Clear();
 
             _root?.BindLevelRoot(this);
+        }
+
+        /// <summary>玩家落位：Attach 与每次挪位后都由玩家调，镜头跟着它</summary>
+        public void PlacePlayer(IPlayerAnchor player)
+        {
+            if (player == null) return;
+
+            _player = player;
+            _playerPlaced = true;
+
+            _root?.CameraRig?.Follow(player.Transform);
+        }
+
+        /// <summary>玩家离场：本关引用与镜头一起松手，不然镜头会继续跟一个已销毁的 Transform</summary>
+        public void ReleasePlayer(IPlayerAnchor player)
+        {
+            if (!ReferenceEquals(_player, player)) return;
+
+            _player = null;
+            _root?.CameraRig?.Release();
         }
 
         /// <summary>门在 Awake 里登记自己；本根还没建时排进静态表，建好后由 Awake 统一收进来</summary>

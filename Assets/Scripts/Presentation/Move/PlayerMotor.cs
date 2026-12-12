@@ -48,6 +48,12 @@ namespace Refraction.Presentation
         [SerializeField]
         private HeadProbeSettings headProbe = new();
 
+        [Header("掉落回位")]
+        [Tooltip("回到上次落脚点时脚下已经没有地面（弱地碎掉、世界反转）：沿水平方向逐列找最近的可站面，历史地面也按同一半径筛。\n填 0 等于关掉本地搜索，直接退存档点 / 出生点。")]
+        [Min(0f)]
+        [SerializeField]
+        private float fallbackGroundRadius = 6f;
+
         private static readonly Color GroundTint = new(1f, 0.85f, 0.2f, 0.95f);
         private static readonly Color GroundedTint = new(0.2f, 1f, 0.45f, 0.95f);
         private static readonly Color WallTint = new(0.2f, 0.75f, 1f, 0.95f);
@@ -64,6 +70,9 @@ namespace Refraction.Presentation
         private bool _warnedBodyShape;
 
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[8];
+        private readonly Collider2D[] _overlaps = new Collider2D[32];
+
+        private readonly GroundHistory _groundHistory = new();
 
         private bool _grounded;
         private bool _touchingWall;
@@ -239,6 +248,7 @@ namespace Refraction.Presentation
             if (_grounded)
             {
                 BodyProbe.Settle(Body, _groundGap, groundSkin, snapDeadZone, snapToGround, Config.enableGravity);
+                _groundHistory.Push(Body.position, _groundHit.collider);
             }
 
             return _grounded;
@@ -251,6 +261,105 @@ namespace Refraction.Presentation
 
             return _touchingWall;
         }
+
+        private const float FallbackScanStep = 0.25f;
+        private const float FallbackScanRise = 0.5f;
+        private const float FallbackScanDepth = 6f;
+        private const float FallbackEyeLift = 0.1f;
+
+        /// <summary>瞬移落位后随身的历史地面全部作废：过门后掉下去不该被送回门另一侧</summary>
+        protected override void OnTeleported() => _groundHistory.Clear();
+
+        public override bool IsStandable(Vector2 pivot) => StandableAt(FeetOf(pivot));
+
+        /// <summary>本地回退：原落点 → 踩过的历史地面 → 水平逐列扫描，三级都不成立才返回 false</summary>
+        /// <remarks>历史与扫描只认朝上面且身体盒不插墙，宁可退回锚点也不把人塞进墙里</remarks>
+        public override bool TryResolveLocalFallback(Vector2 lastPivot, out Vector2 pivot)
+        {
+            pivot = lastPivot;
+
+            if (IsStandable(lastPivot)) return true;
+            if (fallbackGroundRadius <= 0f) return false;
+
+            Vector2 lastFeet = FeetOf(lastPivot);
+
+            for (int i = 0; i < _groundHistory.Count; i++)
+            {
+                if (!_groundHistory.TryGet(i, out Vector2 past, out Collider2D ground)) continue;
+                if (ground == null || !ground.enabled || !ground.gameObject.activeInHierarchy) continue;
+                if (Mathf.Abs(past.x - lastFeet.x) > fallbackGroundRadius) continue;
+                if (!IsStandable(past)) continue;
+
+                pivot = past;
+                return true;
+            }
+
+            return TryScanGround(lastPivot, lastFeet, out pivot);
+        }
+
+        /// <summary>逐列向下扫：先比与原脚底的高度差、再比水平距离，候选还要过净空盒、视线与二次触地</summary>
+        private bool TryScanGround(Vector2 lastPivot, Vector2 lastFeet, out Vector2 pivot)
+        {
+            pivot = lastPivot;
+
+            int columns = Mathf.FloorToInt(fallbackGroundRadius / FallbackScanStep);
+            float bestDy = float.MaxValue;
+            float bestDx = float.MaxValue;
+            Vector2 bestFeet = default;
+            bool found = false;
+
+            Vector2 eye = new(0f, FallbackEyeLift);
+
+            for (int i = -columns; i <= columns; i++)
+            {
+                float dx = i * FallbackScanStep;
+
+                if (Mathf.Abs(dx) > fallbackGroundRadius) continue;
+
+                Vector2 from = new(lastFeet.x + dx, lastFeet.y + FallbackScanRise);
+
+                if (!BodyProbe.RayStand(from, FallbackScanDepth, groundProbe, transform, _hits, out RaycastHit2D hit)) continue;
+
+                Vector2 candidate = hit.point;
+                float dy = Mathf.Abs(candidate.y - lastFeet.y);
+                float adx = Mathf.Abs(dx);
+
+                if (dy > bestDy) continue;
+                if (Mathf.Approximately(dy, bestDy) && adx >= bestDx) continue;
+                if (!BodyClearAt(candidate)) continue;
+                if (!BodyProbe.ClearPath(lastFeet + eye, candidate + eye, groundProbe.layerMask, transform, _hits)) continue;
+                if (!StandableAt(candidate)) continue;
+
+                bestDy = dy;
+                bestDx = adx;
+                bestFeet = candidate;
+                found = true;
+            }
+
+            if (!found) return false;
+
+            pivot = PivotOf(bestFeet);
+            return true;
+        }
+
+        private bool StandableAt(Vector2 feet) =>
+            BodyProbe.Ground(feet, feet.y, groundProbe, transform, _hits, out _, out _) && BodyClearAt(feet);
+
+        private bool BodyClearAt(Vector2 feet)
+        {
+            if (bodyCollider == null) return true;
+
+            Vector3 scale = bodyCollider.transform.lossyScale;
+            Vector2 size = new(
+                Mathf.Abs(_baseColliderSize.x * scale.x),
+                Mathf.Abs(_baseColliderSize.y * scale.y));
+
+            return BodyProbe.BodyClear(feet, size, transform, _overlaps, groundProbe.layerMask);
+        }
+
+        private Vector2 FeetOf(Vector2 pivot) => new(pivot.x, pivot.y + FeetOffsetY);
+
+        private Vector2 PivotOf(Vector2 feet) => new(feet.x, feet.y - FeetOffsetY);
 
         private void OnDrawGizmosSelected()
         {
@@ -287,6 +396,8 @@ namespace Refraction.Presentation
 
                 ProbeGizmos.Head(head, headProbe.radius);
             }
+
+            _groundHistory.DrawGizmos(FeetOffsetY, fallbackGroundRadius);
         }
         #endregion
     }

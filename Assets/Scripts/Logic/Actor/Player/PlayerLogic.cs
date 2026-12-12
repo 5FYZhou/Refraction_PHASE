@@ -332,8 +332,12 @@ namespace Refraction.Logic.Actor
         public void SpawnTo(Vector2 pos, bool invulnerable = true)
         {
             _deps.Afterimages?.Clear();
+            ForgetGround();
             Place(pos, invulnerable);
         }
+
+        // 换区域：旧落脚点不再有效
+        private void ForgetGround() => _hasGroundedPos = false;
 
         // 掉虚空不算重生：人回来，残影留在原地
         public void FallBackTo(Vector2 pos, bool invulnerable = false) => Place(pos, invulnerable);
@@ -363,21 +367,6 @@ namespace Refraction.Logic.Actor
 
         /// <summary>打断下蹲前摇：立刻回站立并恢复移速乘数与缩放；不在前摇里调用无副作用</summary>
         public bool InterruptCrouch(in LogicContext ctx) => _postureGroup.InterruptToStand(ctx);
-
-        /// <summary>回最近踩地点；没记录过返回 false，且不清记录</summary>
-        public bool RespawnToLastGrounded() => ToLastGrounded(true, true);
-
-        public bool FallBackToLastGrounded() => ToLastGrounded(false, false);
-
-        private bool ToLastGrounded(bool clearAfterimages, bool invulnerable)
-        {
-            if (!_hasGroundedPos) return false;
-
-            if (clearAfterimages) SpawnTo(_lastGroundedPos, invulnerable);
-            else FallBackTo(_lastGroundedPos, invulnerable);
-
-            return true;
-        }
 
         public void TakeFallDamage() => TakeDamage(new Damage(FallDamage, DamageSource.Fall));
 
