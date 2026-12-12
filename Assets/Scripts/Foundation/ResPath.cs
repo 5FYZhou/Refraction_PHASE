@@ -11,6 +11,7 @@ namespace Refraction.Foundation
         public const string EnemyColliderConfig = "Data/Enemy/EnemyColliderConfig";
         public const string WorldReverseVisualConfig = "Data/Level/WorldReverseVisualConfig";
         public const string CameraConfig = "Data/Settings/CameraConfig";
+        public const string LightingConfig = "Data/Settings/LightingConfig";
 
         public const string BulletPrefab = "Prefabs/Bullet/Bullet";
         public const string CameraVcam = "Prefabs/Camera/VirtualCamera";

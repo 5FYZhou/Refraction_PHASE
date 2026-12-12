@@ -275,6 +275,7 @@ namespace Refraction.Presentation
             _uiMgr ??= new UIMgr();
             _uiMgr.Init();
 
+            LightingSwitch.Apply();
             PlaySceneBgm(SceneManager.GetActiveScene());
         }
 
@@ -466,6 +467,7 @@ namespace Refraction.Presentation
             if (mode != LoadSceneMode.Single) return;
 
             Rebind();
+            LightingSwitch.Apply();
             PlaySceneBgm(scene);
         }
 

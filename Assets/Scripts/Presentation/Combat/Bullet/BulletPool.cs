@@ -51,6 +51,7 @@ namespace Refraction.Presentation.Combat
         private Bullet Create()
         {
             GameObject instance = Object.Instantiate(_prefab, _root);
+            LightingSwitch.ApplyTo(instance);
 
             // 预制体根节点带着自己的局部坐标，池里复用前先落回容器原点，出膛位置一律由 Apply 决定
             instance.transform.localPosition = Vector3.zero;

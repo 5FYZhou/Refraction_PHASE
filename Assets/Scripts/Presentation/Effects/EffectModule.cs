@@ -486,6 +486,7 @@ namespace Refraction.Presentation.Effects
         private Spark CreateSpark()
         {
             GameObject go = Object.Instantiate(_sparkPrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new Spark(go);
@@ -525,6 +526,7 @@ namespace Refraction.Presentation.Effects
         private Spark CreateAttackSpark()
         {
             GameObject go = Object.Instantiate(_attackSparkPrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new Spark(go);
@@ -564,6 +566,7 @@ namespace Refraction.Presentation.Effects
         private Spark CreateReboundSpark()
         {
             GameObject go = Object.Instantiate(_reboundSparkPrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new Spark(go);
@@ -603,6 +606,7 @@ namespace Refraction.Presentation.Effects
         private Spark CreateLand()
         {
             GameObject go = Object.Instantiate(_landPrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new Spark(go);
@@ -642,6 +646,7 @@ namespace Refraction.Presentation.Effects
         private Spark CreateSaveSpark()
         {
             GameObject go = Object.Instantiate(_saveSparkPrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new Spark(go);
@@ -681,6 +686,7 @@ namespace Refraction.Presentation.Effects
         private Spark CreatePlayerDie()
         {
             GameObject go = Object.Instantiate(_playerDiePrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new Spark(go);
@@ -720,6 +726,7 @@ namespace Refraction.Presentation.Effects
         private Spark CreateWorldReverse()
         {
             GameObject go = Object.Instantiate(_worldReversePrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new Spark(go);
@@ -743,6 +750,7 @@ namespace Refraction.Presentation.Effects
             }
 
             GameObject go = Object.Instantiate(prefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             _moveDust = new MoveDustState(go);
@@ -768,6 +776,7 @@ namespace Refraction.Presentation.Effects
             }
 
             GameObject go = Object.Instantiate(prefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             _chargeDash = new ChargeDashState(go);
@@ -793,6 +802,7 @@ namespace Refraction.Presentation.Effects
             }
 
             GameObject go = Object.Instantiate(prefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             _bossRoar = new TimedParticleState(go);
@@ -818,6 +828,7 @@ namespace Refraction.Presentation.Effects
             }
 
             GameObject go = Object.Instantiate(prefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             _bossDie = new TimedParticleState(go);
@@ -859,6 +870,7 @@ namespace Refraction.Presentation.Effects
         private ChargeInState CreateChargeIn()
         {
             GameObject go = Object.Instantiate(_chargeInPrefab, _effectRoot);
+            LightingSwitch.ApplyTo(go);
             go.SetActive(false);
 
             return new ChargeInState(go);
