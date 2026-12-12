@@ -34,6 +34,10 @@ namespace Refraction.Logic
         private int _polarity;
         private bool _hasPolarity;
 
+        private ChargePhase _charge;
+        private float _chargeElapsed;
+        private bool _hasCharge;
+
         /// <summary>世界极性：跨关保留，新场景的 LevelManager 从这里接住</summary>
         public WorldPolarity World { get; private set; }
 
@@ -126,6 +130,25 @@ namespace Refraction.Logic
             return _hasPolarity;
         }
 
+        /// <summary>跨关蓄力：只带阶段与已蓄时长，前摇读秒重算，切场景后接着走</summary>
+        public void SetCharge(ChargePhase phase, float elapsed)
+        {
+            _charge = phase;
+            _chargeElapsed = Mathf.Max(0f, elapsed);
+            _hasCharge = true;
+        }
+
+        public bool TryConsumeCharge(out ChargePhase phase, out float elapsed)
+        {
+            phase = _charge;
+            elapsed = _chargeElapsed;
+
+            if (!_hasCharge) return false;
+
+            _hasCharge = false;
+            return true;
+        }
+
         public bool TryGetCheckpoint(out Vector2 pivot, out int levelId)
         {
             return _checkpoints.TryGetRespawn(out pivot, out levelId);
@@ -165,6 +188,7 @@ namespace Refraction.Logic
             _hasRespawn = false;
             _hasHealth = false;
             _hasPolarity = false;
+            _hasCharge = false;
         }
     }
 }

@@ -15,8 +15,8 @@ namespace Refraction.Foundation
 
         public const string BulletPrefab = "Prefabs/Bullet/Bullet";
         public const string CameraVcam = "Prefabs/Camera/VirtualCamera";
-        public const string AfterimagePrefab = "Prefabs/AfterImage";
-        public const string PlayerHeadPrefab = "Prefabs/PlayerHead";
+        public const string AfterimagePrefab = "Prefabs/Player/AfterImage";
+        public const string PlayerHeadPrefab = "Prefabs/Player/PlayerHead";
 
         public const string HitSpark = "Effects/HitSpark";
         public const string AttackSpark = "Effects/AttackSpark";
@@ -38,7 +38,7 @@ namespace Refraction.Foundation
 
         public const string SoundFolder = "Sound/";
 
-        public const string AssetsPlayerPrefab = "Assets/Resources/Prefabs/Player.prefab";
+        public const string AssetsPlayerPrefab = "Assets/Resources/Prefabs/Player/Player.prefab";
         public const string AssetsEnemyPrefab = "Assets/Resources/Prefabs/Enemys/Enemy.prefab";
     }
 }

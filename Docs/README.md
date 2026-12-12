@@ -1,4 +1,4 @@
-# Docs 文档地图
+﻿# Docs 文档地图
 
 > 本目录按「面向谁 / 讲什么」分目录。**移动文档时请同步本文件与各文件的相对链接。**
 > 文档是**快照，不是契约**：`.md` 与代码冲突时以代码为准，回头把 `.md` 改回来；
@@ -54,7 +54,7 @@
 
 ```text
 - 黑攻击 / 弹反 / 扫掠范围的显示开关与颜色 — `Assets/Resources/Data/Player/BlackAttackVisualConfig.asset`
-- 站立 / 下蹲开火点（Muzzle Stand / Muzzle Crouch） — `Assets/Resources/Prefabs/Player.prefab` ▸ 根节点 ▸ PlayerController
+- 站立 / 下蹲开火点（Muzzle Stand / Muzzle Crouch） — `Assets/Resources/Prefabs/Player/Player.prefab` ▸ 根节点 ▸ PlayerController
 ```
 
 硬要求：

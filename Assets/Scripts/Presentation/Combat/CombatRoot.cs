@@ -20,7 +20,7 @@ namespace Refraction.Presentation.Combat
         [SerializeField]
         private GameObject afterimagePrefab;
 
-        [Tooltip("玩家死亡演出的人头预制体：留空则退回 Resources/Prefabs/PlayerHead。")]
+        [Tooltip("玩家死亡演出的人头预制体：留空则退回 Resources/Prefabs/Player/PlayerHead。")]
         [SerializeField]
         private GameObject playerHeadPrefab;
 
