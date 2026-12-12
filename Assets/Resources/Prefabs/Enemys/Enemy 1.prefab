@@ -162,7 +162,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 0.078431375, g: 0.076361574, b: 0.076361574, a: 1}
+  m_Color: {r: 0.15686275, g: 0.15686275, b: 0.15686275, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -510,11 +510,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 02b6b1e99e081564398f6a96c4e5fb9d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  refreshMode: 0
   config: {fileID: 11400000, guid: 2ccb0524aff70d846b4c7ba02661fce2, type: 2}
   moveMotor: {fileID: 58551293848153998}
+  blackForm: 0
   OpenAI: 1
   patrolOffset: {x: 0, y: 0}
   patrolSize: {x: 17.5, y: 1.15}
+  bulletPrefab: {fileID: 0}
+  bulletMuzzle: {x: 1.6, y: 0}
 --- !u!114 &58551293848153998
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -527,7 +531,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3bf76265ffa61147a57a6e3d1745107, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  config: {fileID: 11400000, guid: 2ccb0524aff70d846b4c7ba02661fce2, type: 2}
   bodyCollider: {fileID: 9161692448869622561}
   feetRef: {fileID: 533421093811800593}
   headRef: {fileID: 5891344537717970208}
